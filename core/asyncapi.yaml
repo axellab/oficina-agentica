@@ -187,6 +187,7 @@ components:
         - $ref: '#/components/schemas/CharactersEditing'
         - $ref: '#/components/schemas/UndoAgentCharacterEdit'
         - $ref: '#/components/schemas/SetSoundEnabled'
+        - $ref: '#/components/schemas/SetLanguage'
         - $ref: '#/components/schemas/SetLastSeenVersion'
         - $ref: '#/components/schemas/SetAlwaysShowLabels'
         - $ref: '#/components/schemas/SetGhostHeadlessAgents'
@@ -413,6 +414,13 @@ components:
           description: Human-readable status to display (e.g. "Reading foo.ts").
         toolName:
           type: string
+        description:
+          type: string
+          description: >-
+            A Task/Agent spawn's own description (its `description` input),
+            language-neutral: the Subtask sub-character's label is read from
+            here, never parsed out of `status`, so `status` stays free to be
+            shown in the user's language. Absent for every other tool.
         permissionActive:
           type: boolean
         runInBackground:
@@ -486,6 +494,14 @@ components:
           type: string
         status:
           type: string
+        toolName:
+          type: string
+          description: >-
+            The sub-agent's real tool name (Read, Bash, …), for animation
+            selection — never parsed out of `status`, which stays free to be
+            shown in the user's language. Absent when not known (a rare
+            re-send from cached state): the office falls back to a best-guess
+            parse of `status` rather than losing the animation.
 
     SubagentToolDone:
       description: Sub-agent finished a tool.
@@ -992,6 +1008,7 @@ components:
         - showAreas
         - bypassPermissions
         - showHostDirectories
+        - language
       properties:
         type:
           const: settingsLoaded
@@ -1005,6 +1022,8 @@ components:
           type: boolean
         alwaysShowLabels:
           type: boolean
+        language:
+          $ref: '#/components/schemas/Language'
         ghostHeadlessAgents:
           type: boolean
         hooksEnabled:
@@ -2606,6 +2625,21 @@ components:
           const: setSoundEnabled
         enabled:
           type: boolean
+
+    Language:
+      description: The office's UI language.
+      type: string
+      enum: [en, es]
+
+    SetLanguage:
+      type: object
+      additionalProperties: false
+      required: [type, language]
+      properties:
+        type:
+          const: setLanguage
+        language:
+          $ref: '#/components/schemas/Language'
 
     SetLastSeenVersion:
       type: object

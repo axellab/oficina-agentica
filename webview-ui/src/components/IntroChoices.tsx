@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { INTRO_DIALOG_MENU_GAP_PX, INTRO_DIALOG_Z_INDEX } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import { IntroOption, IntroOptions, IntroPanel } from './IntroOptions.js';
 import { Checkbox } from './ui/Checkbox.js';
 import { Modal } from './ui/Modal.js';
@@ -46,6 +47,7 @@ export function IntroChoices({
   warnAllOff,
   onContinue,
 }: IntroChoicesProps) {
+  const { t } = useT();
   const [open, setOpen] = useState<IntroChoiceId | null>(null);
   const [warning, setWarning] = useState(false);
   const allOff = options.every((o) => !values[o.id]);
@@ -90,7 +92,7 @@ export function IntroChoices({
               className="self-start mt-auto pt-8 p-0 bg-transparent border-0 text-sm text-accent hover:text-accent-bright cursor-pointer underline"
               onClick={() => setOpen(option.id)}
             >
-              Read more
+              {t('intro.readMore')}
             </button>
           </IntroPanel>
         ))}
@@ -121,8 +123,7 @@ export function IntroChoices({
       {warning && (
         <IntroPanel>
           <p className="text-sm m-0 text-warning" data-testid="intro-choices-warning">
-            With everything off, your agents only show up after a delay and the office can&apos;t
-            give you its tour. Sure?
+            {t('intro.allOffWarning')}
           </p>
         </IntroPanel>
       )}
@@ -131,9 +132,9 @@ export function IntroChoices({
         {warning ? (
           <>
             <IntroOption kind="primary" onClick={onContinue}>
-              Continue Anyway
+              {t('intro.continueAnyway')}
             </IntroOption>
-            <IntroOption onClick={() => setWarning(false)}>Choose Again</IntroOption>
+            <IntroOption onClick={() => setWarning(false)}>{t('intro.chooseAgain')}</IntroOption>
           </>
         ) : (
           <IntroOption
@@ -142,7 +143,7 @@ export function IntroChoices({
             disabled={pending}
             onClick={() => (warnAllOff && allOff ? setWarning(true) : onContinue())}
           >
-            {pending ? 'Setting up...' : 'Continue'}
+            {pending ? t('intro.settingUp') : t('intro.continue')}
           </IntroOption>
         )}
       </IntroOptions>

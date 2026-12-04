@@ -3,6 +3,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import type { TutorialStatus } from '../../../core/src/messages.js';
 import { IntroOption, IntroOptions, IntroPanel } from '../components/IntroOptions.js';
 import { type Say, useSay } from '../components/introSpeech.js';
+import { useT } from '../i18n/I18nContext.js';
 import { reduceTutorialOffer, TUTORIAL_OFFER_START } from './tutorialOffer.js';
 
 interface TutorialAskProps {
@@ -32,6 +33,7 @@ export function TutorialAsk({
   onClose,
   onStart,
 }: TutorialAskProps) {
+  const { t } = useT();
   const [state, dispatch] = useReducer(reduceTutorialOffer, TUTORIAL_OFFER_START);
 
   const running = status.run !== undefined;
@@ -53,19 +55,14 @@ export function TutorialAsk({
   const blocked = state.step === 'ask' && !status.available;
   const starting = state.step === 'starting';
   const failed = state.step === 'failed';
-  useSay(
-    say,
-    failed
-      ? ["Sorry, I can't show you around just now! Try Settings → Play the Tutorial later."]
-      : [status.headline],
-  );
+  useSay(say, failed ? [t('tutorial.cantShowNow')] : [status.headline]);
 
   return (
     <>
       {blocked ? (
         <IntroPanel>
           <p className="text-sm m-0" data-testid="tutorial-unavailable">
-            {status.unavailableReason ?? "The tutorial can't start here right now."}
+            {status.unavailableReason ?? t('tutorial.unavailableFallback')}
           </p>
         </IntroPanel>
       ) : failed ? (
@@ -79,10 +76,10 @@ export function TutorialAsk({
           <>
             {failed && (
               <IntroOption kind="primary" onClick={() => dispatch({ kind: 'retry' })}>
-                Try Again
+                {t('tutorial.tryAgain')}
               </IntroOption>
             )}
-            <IntroOption onClick={onClose}>Close</IntroOption>
+            <IntroOption onClick={onClose}>{t('tutorial.close')}</IntroOption>
           </>
         ) : (
           <>
@@ -94,10 +91,10 @@ export function TutorialAsk({
                 onStart();
               }}
             >
-              {starting ? 'Taking a Seat...' : 'Yes, please!'}
+              {starting ? t('tutorial.takingASeat') : t('tutorial.yesPlease')}
             </IntroOption>
             <IntroOption disabled={starting} onClick={onDecline}>
-              No, thanks
+              {t('tutorial.noThanks')}
             </IntroOption>
           </>
         )}

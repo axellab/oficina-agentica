@@ -1,4 +1,6 @@
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import { TERMINAL_SEL_HANDLE_KNOB_PX, TERMINAL_SEL_HANDLE_WIDTH_PX } from '../constants.js';
+import { UI_STRINGS } from '../i18n/strings.js';
 import type { TerminalCopyMode } from './flowCopy.js';
 import type { CellGrid, CellPos, CellRange, HandleEnd, PixelPos } from './selectionMath.js';
 import { cellRange, copyPillPosition, handlePositions } from './selectionMath.js';
@@ -16,11 +18,14 @@ import type { TouchHit } from './touchGesture.js';
  * `.terminal-sel-handle`); this module only creates, positions and
  * hit-tests the elements. touchGesture.ts decides when they show.
  */
-/** The pill's buttons: label → what it copies. */
-const COPY_ACTIONS: ReadonlyArray<readonly [string, TerminalCopyMode]> = [
-  ['Copy', 'verbatim'],
-  ['Copy as text', 'text'],
-];
+/** The pill's buttons: label → what it copies, in the given UI language (not a
+ *  React component, so it reads strings.ts directly rather than through useT()). */
+function copyActions(locale: Locale): ReadonlyArray<readonly [string, TerminalCopyMode]> {
+  return [
+    [UI_STRINGS.terminal.copy[locale], 'verbatim'],
+    [UI_STRINGS.terminal.copyAsText[locale], 'text'],
+  ];
+}
 
 export interface SelectionOverlay {
   showPill(range: CellRange): void;
@@ -43,6 +48,8 @@ export function createSelectionOverlay(
     grid: () => CellGrid;
     /** Pill and handles only ever show over a live selection. */
     hasSelection: () => boolean;
+    /** The current UI language, read fresh each time a pill is shown. */
+    locale: () => Locale;
     /** One of the pill's buttons was clicked. */
     onCopy: (mode: TerminalCopyMode) => void;
     /** The Paste pill was clicked. */
@@ -110,13 +117,16 @@ export function createSelectionOverlay(
       if (!opts.hasSelection()) return;
       openPill(
         range,
-        COPY_ACTIONS.map(([label, mode]) => [label, () => opts.onCopy(mode)] as const),
+        copyActions(opts.locale()).map(
+          ([label, mode]) => [label, () => opts.onCopy(mode)] as const,
+        ),
       );
     },
     showPastePill(cell) {
+      const locale = opts.locale();
       openPill(cellRange(cell), [
-        ['Paste', opts.onPaste],
-        ['Attach file', opts.onAttach],
+        [UI_STRINGS.terminal.paste[locale], opts.onPaste],
+        [UI_STRINGS.terminal.attachFile[locale], opts.onAttach],
       ]);
     },
     hidePill,

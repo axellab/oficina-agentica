@@ -9,6 +9,7 @@
 import * as os from 'os';
 import * as path from 'path';
 
+import { DEFAULT_LOCALE, type Locale } from '../../../core/src/i18n/locale.js';
 import type { SkillPackaging } from '../../../core/src/provider.js';
 import { PIXEL_AGENTS_DIR } from '../constants.js';
 import {
@@ -26,6 +27,7 @@ const PLUGIN_FOLDER = 'tutorial-plugin';
 export function writeOnboardingPlugin(
   skills: SkillPackaging,
   guideName: string,
+  locale: Locale = DEFAULT_LOCALE,
   home: string = os.homedir(),
 ): string {
   return skills.write(path.join(home, PIXEL_AGENTS_DIR, PLUGIN_FOLDER), {
@@ -34,6 +36,6 @@ export function writeOnboardingPlugin(
     id: TUTORIAL_SKILL_ID,
     description: tutorialSkillDescription(guideName),
     title: TUTORIAL_SKILL_TITLE,
-    instructions: tutorialBrief(guideName),
+    instructions: tutorialBrief(guideName, locale),
   });
 }

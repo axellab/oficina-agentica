@@ -5,6 +5,8 @@ import {
   MAX_CHARACTER_PROFILES,
 } from '../../../../core/src/characterProfiles.js';
 import { newProfile, randomize } from '../../../../core/src/characters/profiles.js';
+import type { Locale } from '../../../../core/src/i18n/locale.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { isBrowserRuntime } from '../../runtime.js';
 import { castStore } from '../castStore.js';
 import { fileBaseName, parseConfigFile, rosterFileNames } from '../profiles.js';
@@ -24,16 +26,44 @@ export interface CastActions {
   saveRoster: () => Promise<void>;
 }
 
-/** The current studio's roster actions. */
-export const useCastActions = (): CastActions => castActions(useStudio());
+/** "Saved x.png." once a file lands, in natural word order per locale. */
+export function savedMessage(locale: Locale, filename: string): string {
+  return locale === 'es' ? `Se guardó ${filename}.` : `Saved ${filename}.`;
+}
 
-export function castActions(studio: Studio): CastActions {
+/** "The roster holds at most N characters.", the full-roster refusal. */
+function rosterFullMessage(locale: Locale, max: number): string {
+  return locale === 'es'
+    ? `El elenco tiene como máximo ${max} personajes.`
+    : `The roster holds at most ${max} characters.`;
+}
+
+/** "3 characters" / "1 character", in natural word order per locale. */
+function countCharacters(locale: Locale, n: number): string {
+  const word =
+    n === 1
+      ? locale === 'es'
+        ? 'personaje'
+        : 'character'
+      : locale === 'es'
+        ? 'personajes'
+        : 'characters';
+  return `${n} ${word}`;
+}
+
+/** The current studio's roster actions. */
+export const useCastActions = (): CastActions => {
+  const { locale } = useT();
+  return castActions(useStudio(), locale);
+};
+
+export function castActions(studio: Studio, locale: Locale = 'en'): CastActions {
   const { renderer, cast, profile, setTab, status } = studio;
   // the browser downloads at once; VS Code shows its own save dialog and notice
   const saved = (filename: string) => {
-    if (isBrowserRuntime) status(`Saved ${filename}.`, 'ok');
+    if (isBrowserRuntime) status(savedMessage(locale, filename), 'ok');
   };
-  const full = `The roster holds at most ${MAX_CHARACTER_PROFILES} characters.`;
+  const full = rosterFullMessage(locale, MAX_CHARACTER_PROFILES);
   /** Add to the cast; false (and says so) when the roster is full. */
   const addOne = (p: CharacterProfile, at?: number) => {
     if (castStore.add([p], at)) return true;
@@ -49,11 +79,26 @@ export function castActions(studio: Studio): CastActions {
       else bad.push(file.name);
     }
     const loaded = castStore.add(added);
-    const count = (n: number) => `${n} ${n === 1 ? 'character' : 'characters'}`;
-    if (bad.length) status(`Could not read ${bad.join(', ')} as a character config.`, 'err');
-    else if (loaded < added.length) {
-      status(`${full} Loaded ${count(loaded)}, left out ${added.length - loaded}.`, 'err');
-    } else if (loaded) status(`Loaded ${count(loaded)}.`, 'ok');
+    const count = (n: number) => countCharacters(locale, n);
+    if (bad.length) {
+      const names = bad.join(', ');
+      status(
+        locale === 'es'
+          ? `No se pudo leer ${names} como configuración de personaje.`
+          : `Could not read ${names} as a character config.`,
+        'err',
+      );
+    } else if (loaded < added.length) {
+      const leftOut = added.length - loaded;
+      status(
+        locale === 'es'
+          ? `${full} Se cargaron ${count(loaded)}, se dejaron fuera ${leftOut}.`
+          : `${full} Loaded ${count(loaded)}, left out ${leftOut}.`,
+        'err',
+      );
+    } else if (loaded) {
+      status(locale === 'es' ? `Se cargaron ${count(loaded)}.` : `Loaded ${count(loaded)}.`, 'ok');
+    }
   };
   return {
     add: () => {

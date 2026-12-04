@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
+import { useT } from '../i18n/I18nContext.js';
 import { officeRadio } from '../music/musicEngine.js';
 import { useOfficeRadio } from '../music/useOfficeRadio.js';
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js';
@@ -18,6 +20,8 @@ interface SettingsModalProps {
   onClose: () => void;
   isDebugMode: boolean;
   onToggleDebugMode: () => void;
+  language: Locale;
+  onSetLanguage: (language: Locale) => void;
   alwaysShowOverlay: boolean;
   onToggleAlwaysShowOverlay: () => void;
   /** Whether headless agents (adopted, no terminal to focus) render translucent. */
@@ -63,6 +67,8 @@ export function SettingsModal({
   onClose,
   isDebugMode,
   onToggleDebugMode,
+  language,
+  onSetLanguage,
   alwaysShowOverlay,
   onToggleAlwaysShowOverlay,
   ghostHeadlessAgents,
@@ -85,6 +91,7 @@ export function SettingsModal({
   onPlayTutorial,
   onReplayIntro,
 }: SettingsModalProps) {
+  const { t } = useT();
   // The office radio's player is a per-browser setting the radio keeps itself.
   const radio = useOfficeRadio();
   const [soundLocal, setSoundLocal] = useState(isSoundEnabled);
@@ -107,7 +114,7 @@ export function SettingsModal({
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} title="Settings">
+      <Modal isOpen={isOpen} onClose={onClose} title={t('settings.title')}>
         {/* Open Sessions Folder opens an OS file manager — impossible in the browser. */}
         {!isBrowserRuntime && (
           <MenuItem
@@ -116,7 +123,7 @@ export function SettingsModal({
               onClose();
             }}
           >
-            Open Sessions Folder
+            {t('settings.openSessionsFolder')}
           </MenuItem>
         )}
         <MenuItem
@@ -129,7 +136,7 @@ export function SettingsModal({
             onClose();
           }}
         >
-          Export Layout
+          {t('settings.exportLayout')}
         </MenuItem>
         {onPlayTutorial && (
           <MenuItem
@@ -138,7 +145,7 @@ export function SettingsModal({
               onClose();
             }}
           >
-            Play the Tutorial
+            {t('settings.playTutorial')}
           </MenuItem>
         )}
         {onReplayIntro && (
@@ -148,7 +155,7 @@ export function SettingsModal({
               onClose();
             }}
           >
-            Replay the Intro
+            {t('settings.replayIntro')}
           </MenuItem>
         )}
         <MenuItem
@@ -162,7 +169,7 @@ export function SettingsModal({
             }
           }}
         >
-          Import Layout
+          {t('settings.importLayout')}
         </MenuItem>
         {isBrowserRuntime && (
           <input
@@ -187,7 +194,7 @@ export function SettingsModal({
             <input
               type="text"
               value={assetDirDraft}
-              placeholder="Absolute asset directory path"
+              placeholder={t('settings.assetDirPlaceholder')}
               onChange={(e) => setAssetDirDraft(e.target.value)}
               className="flex-1 min-w-0 text-xs py-2 px-4 bg-bg border-2 border-border rounded-none text-text"
             />
@@ -202,7 +209,7 @@ export function SettingsModal({
               }}
               className="shrink-0"
             >
-              Add
+              {t('settings.add')}
             </Button>
           </div>
         ) : (
@@ -212,7 +219,7 @@ export function SettingsModal({
               onClose();
             }}
           >
-            Add Asset Directory
+            {t('settings.addAssetDirectory')}
           </MenuItem>
         )}
         {externalAssetDirectories.map((dir) => (
@@ -233,8 +240,27 @@ export function SettingsModal({
             </Button>
           </div>
         ))}
+        <div className="flex items-center justify-between gap-2 px-10 py-2">
+          <span className="text-sm">{t('settings.language')}</span>
+          <div className="flex gap-2">
+            <Button
+              variant={language === 'en' ? 'active' : 'default'}
+              size="sm"
+              onClick={() => onSetLanguage('en')}
+            >
+              {t('settings.languageEnglish')}
+            </Button>
+            <Button
+              variant={language === 'es' ? 'active' : 'default'}
+              size="sm"
+              onClick={() => onSetLanguage('es')}
+            >
+              {t('settings.languageSpanish')}
+            </Button>
+          </div>
+        </div>
         <Checkbox
-          label="Sound Notifications"
+          label={t('settings.soundNotifications')}
           checked={soundLocal}
           onChange={() => {
             const newVal = !isSoundEnabled();
@@ -244,26 +270,26 @@ export function SettingsModal({
           }}
         />
         <Checkbox
-          label="Music Player"
-          title="The office radio's player, bottom of the office"
+          label={t('settings.musicPlayer')}
+          title={t('settings.musicPlayerTitle')}
           checked={!radio.hidden}
           onChange={() => officeRadio.setHidden(!radio.hidden)}
         />
         <Checkbox
-          label="Watch All Sessions"
+          label={t('settings.watchAllSessions')}
           checked={watchAllSessions}
           onChange={onToggleWatchAllSessions}
         />
         <Checkbox
-          label="Instant Detection (Hooks)"
+          label={t('settings.instantDetection')}
           checked={hooksInstalled}
           onChange={onToggleHooksEnabled}
         />
         {usageBridge && (
           <>
             <Checkbox
-              label="Usage Bars"
-              title={`Your ${usageBridge.providerName} plan's usage left, top-left`}
+              label={t('settings.usageBars')}
+              title={`${t('settings.usageBarsTooltipPrefix')} ${usageBridge.providerName} ${t('settings.usageBarsTooltipSuffix')}`}
               checked={usageBridge.installed}
               onChange={() => {
                 if (usagePending) return;
@@ -279,8 +305,8 @@ export function SettingsModal({
         {officeMcp.status && (
           <>
             <Checkbox
-              label="Pixel Office MCP"
-              title="Let agents launched here see and act on the office (the Pixel Agents Office MCP)"
+              label={t('settings.officeMcp')}
+              title={t('settings.officeMcpTitle')}
               checked={officeMcpOn}
               onChange={() => {
                 if (officeMcpOn) officeMcp.setEnabled(false);
@@ -289,8 +315,8 @@ export function SettingsModal({
             />
             {officeMcpOn && (
               <Checkbox
-                label="Pixel Office MCP Read-only"
-                title="Agents may list and read the office, but not change it, launch, close or message"
+                label={t('settings.officeMcpReadOnly')}
+                title={t('settings.officeMcpReadOnlyTitle')}
                 checked={officeMcp.status.readOnly}
                 onChange={() => officeMcp.setReadOnly(!officeMcp.status?.readOnly)}
               />
@@ -298,7 +324,7 @@ export function SettingsModal({
           </>
         )}
         <Checkbox
-          label="Always Show Labels"
+          label={t('settings.alwaysShowLabels')}
           checked={alwaysShowOverlay}
           onChange={onToggleAlwaysShowOverlay}
         />
@@ -306,20 +332,24 @@ export function SettingsModal({
           Standalone has no terminals at all, so nothing there would ever ghost. */}
         {!isBrowserRuntime && (
           <Checkbox
-            label="Display Headless as Ghosts"
+            label={t('settings.ghostHeadless')}
             checked={ghostHeadlessAgents}
             onChange={onToggleGhostHeadlessAgents}
           />
         )}
         {showAreasAvailable && (
-          <Checkbox label="Show Areas" checked={showAreas} onChange={onToggleShowAreas} />
+          <Checkbox
+            label={t('settings.showAreas')}
+            checked={showAreas}
+            onChange={onToggleShowAreas}
+          />
         )}
         {/* Permission posture, set once instead of per launch: while on, the host
           adds the CLI's skip-permissions flag to every agent it launches. */}
         <Checkbox
           label={
             <span className="flex items-center gap-4">
-              Skip Permissions
+              {t('settings.skipPermissions')}
               <PixelIcon name="warning" />
             </span>
           }
@@ -330,12 +360,18 @@ export function SettingsModal({
           host contributes: VS Code its workspace folders, standalone the
           directory the server was started from. */}
         <Checkbox
-          label={isBrowserRuntime ? 'Show Start Directory' : 'Show Workspace Folders'}
+          label={
+            isBrowserRuntime ? t('settings.showStartDirectory') : t('settings.showWorkspaceFolders')
+          }
           checked={showHostDirectories}
           onChange={onToggleShowHostDirectories}
         />
         {uploadDirectory && <UploadDirectoryField stored={uploadDirectory} />}
-        <Checkbox label="Debug View" checked={isDebugMode} onChange={onToggleDebugMode} />
+        <Checkbox
+          label={t('settings.debugView')}
+          checked={isDebugMode}
+          onChange={onToggleDebugMode}
+        />
       </Modal>
       {officeMcp.status && (
         <Modal
@@ -352,7 +388,7 @@ export function SettingsModal({
             ))}
             <div className="flex justify-end gap-8 pt-4">
               <Button variant="ghost" onClick={() => setConfirmOfficeMcp(false)}>
-                Cancel
+                {t('settings.cancel')}
               </Button>
               <Button
                 variant="accent"
@@ -361,7 +397,7 @@ export function SettingsModal({
                   officeMcp.setEnabled(true);
                 }}
               >
-                Allow
+                {t('settings.allow')}
               </Button>
             </div>
           </div>
@@ -371,7 +407,7 @@ export function SettingsModal({
         <Modal
           isOpen={confirmUsageBars}
           onClose={() => setConfirmUsageBars(false)}
-          title="Show usage bars?"
+          title={t('settings.showUsageBarsTitle')}
           zIndex={60}
         >
           <div className="flex flex-col gap-8 px-10 pb-8 text-sm leading-snug max-w-md">
@@ -382,7 +418,7 @@ export function SettingsModal({
             ))}
             <div className="flex justify-end gap-8 pt-4">
               <Button variant="ghost" onClick={() => setConfirmUsageBars(false)}>
-                Cancel
+                {t('settings.cancel')}
               </Button>
               <Button
                 variant="accent"
@@ -391,7 +427,7 @@ export function SettingsModal({
                   setUsageBars(true);
                 }}
               >
-                Connect
+                {t('settings.connect')}
               </Button>
             </div>
           </div>
@@ -411,21 +447,22 @@ export function SettingsModal({
  * refused path snaps back.
  */
 function UploadDirectoryField({ stored }: { stored: { path: string } }) {
+  const { t } = useT();
   const [draft, setDraft] = useState(stored.path);
   useEffect(() => setDraft(stored.path), [stored]);
   const save = () => transport.send({ type: 'setUploadDirectory', path: draft.trim() });
   return (
     <div className="flex flex-col gap-2 py-4 px-10">
       <label htmlFor="upload-directory" className="text-xs text-text-muted">
-        Save Sent Files To
+        {t('settings.saveSentFilesTo')}
       </label>
       <div className="flex items-center gap-4">
         <input
           id="upload-directory"
           type="text"
           value={draft}
-          placeholder="Pixel Agents' own folder"
-          title="Files dropped on a terminal are saved here. Empty = Pixel Agents' own folder, where files are deleted after 7 days. A folder you choose is never cleaned."
+          placeholder={t('settings.uploadDirPlaceholder')}
+          title={t('settings.uploadDirTitle')}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
@@ -442,7 +479,7 @@ function UploadDirectoryField({ stored }: { stored: { path: string } }) {
           disabled={draft.trim() === stored.path}
           className="shrink-0"
         >
-          Save
+          {t('settings.save')}
         </Button>
       </div>
     </div>

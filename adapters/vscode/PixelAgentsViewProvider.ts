@@ -58,6 +58,7 @@ import {
 } from '../../server/src/directories.js';
 import { collectDirectorySuggestions } from '../../server/src/directorySuggestions.js';
 import { setDirectoryNameResolver, setTerminalAdapter } from '../../server/src/fileWatcher.js';
+import { getLocale } from '../../server/src/i18n.js';
 import type { JsonFileWatcher } from '../../server/src/jsonFileWatcher.js';
 import {
   readLayoutFromFile,
@@ -792,7 +793,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
         // Settings → Replay the Intro: every ask again, whatever was answered
         // (as clientMessageHandler answers it in standalone).
         for (const provider of hookProviders) {
-          this.sendOrBuffer({ ...replayedConsentRequest(provider) });
+          this.sendOrBuffer({ ...replayedConsentRequest(provider, getLocale(this.adapter)) });
         }
         this.mcp.replayAsk((m) => this.sendOrBuffer({ ...m }));
       } else if (message.type === 'setShowAreas') {
@@ -973,6 +974,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
               privileged: true,
             },
             provider,
+            getLocale(this.adapter),
           );
           if (consentRequest) this.webview?.postMessage(consentRequest);
         }

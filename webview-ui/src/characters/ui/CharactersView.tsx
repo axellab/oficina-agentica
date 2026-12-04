@@ -31,6 +31,7 @@ import {
 } from '../../constants.js';
 import { type BoxSize, useBoxSize } from '../../hooks/useBoxSize.js';
 import { useDevicePixelRatio } from '../../hooks/useDevicePixelRatio.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { castStore, useCast } from '../castStore.js';
 import { AgentCharacterUndo } from './AgentCharacterUndo.js';
 import { FRAME_H, useCanvasSnapping } from './pixelCanvas.js';
@@ -90,6 +91,7 @@ function isTextEntry(target: EventTarget | null): boolean {
 }
 
 export function CharactersView({ phone, onClose }: CharactersViewProps) {
+  const { t } = useT();
   const store = useCast();
   // the view shows and edits the draft (the saved list until the first change)
   const cast = useMemo(() => ({ ...store, profiles: store.draft ?? store.profiles }), [store]);
@@ -295,7 +297,7 @@ export function CharactersView({ phone, onClose }: CharactersViewProps) {
       style={{ zIndex: CHARACTERS_VIEW_Z_INDEX }}
     >
       {!studio ? (
-        <p className="chv-loading">Loading characters…</p>
+        <p className="chv-loading">{t('characters.loading')}</p>
       ) : (
         <StudioContext.Provider value={studio}>
           {phone ? (
@@ -312,14 +314,18 @@ export function CharactersView({ phone, onClose }: CharactersViewProps) {
               <div className="chv-panel" ref={desk.panel}>
                 <header className="chv-head">
                   <AgentCharacterUndo />
-                  <div className="chv-hist" role="group" aria-label="History">
+                  <div
+                    className="chv-hist"
+                    role="group"
+                    aria-label={t('characters.historyGroupLabel')}
+                  >
                     <HistoryButtons />
                   </div>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="chv-close"
-                    aria-label="Close characters"
+                    aria-label={t('characters.closeCharactersAriaLabel')}
                     onClick={requestClose}
                   >
                     <PixelIcon name="close" />
@@ -340,16 +346,14 @@ export function CharactersView({ phone, onClose }: CharactersViewProps) {
       <Modal
         isOpen={confirmClose}
         onClose={() => setConfirmClose(false)}
-        title="Unsaved changes"
+        title={t('characters.unsavedChangesTitle')}
         zIndex={CHARACTERS_VIEW_Z_INDEX + 1}
       >
         <div className="flex flex-col gap-8 px-10 py-4">
-          <p className="text-base m-0">
-            Your changes to the characters aren't saved. Save them before closing?
-          </p>
+          <p className="text-base m-0">{t('characters.unsavedChangesBody')}</p>
           <div className="flex gap-4 justify-end flex-wrap">
             <Button variant="default" onClick={() => setConfirmClose(false)}>
-              Keep editing
+              {t('characters.keepEditing')}
             </Button>
             <Button
               variant="default"
@@ -359,7 +363,7 @@ export function CharactersView({ phone, onClose }: CharactersViewProps) {
                 onClose();
               }}
             >
-              Discard
+              {t('characters.discard')}
             </Button>
             <Button
               variant="accent"
@@ -370,7 +374,7 @@ export function CharactersView({ phone, onClose }: CharactersViewProps) {
                 onClose();
               }}
             >
-              Save
+              {t('settings.save')}
             </Button>
           </div>
         </div>

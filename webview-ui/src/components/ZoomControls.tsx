@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import {
   ZOOM_LEVEL_FADE_DELAY_MS,
   ZOOM_LEVEL_FADE_DURATION_SEC,
@@ -7,6 +8,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
 } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import { Button } from './ui/Button.js';
 import { PixelIcon } from './ui/PixelIcon.js';
 import { PixelText } from './ui/PixelText.js';
@@ -16,6 +18,9 @@ interface ZoomControlsProps {
   onZoomChange: (zoom: number) => void;
   /** The conversation sidebar's toggle, above the zoom buttons (only where there is a sidebar). */
   sidebar?: { open: boolean; onToggle: () => void };
+  /** The language toggle, always shown here (not tucked in Settings) so it's one click away. */
+  language: Locale;
+  onSetLanguage: (locale: Locale) => void;
 }
 
 /**
@@ -87,7 +92,14 @@ export function MobileZoomLevel({ zoom }: { zoom: number }) {
   );
 }
 
-export function ZoomControls({ zoom, onZoomChange, sidebar }: ZoomControlsProps) {
+export function ZoomControls({
+  zoom,
+  onZoomChange,
+  sidebar,
+  language,
+  onSetLanguage,
+}: ZoomControlsProps) {
+  const { t } = useT();
   const flash = useZoomFlash(zoom);
   const [hovered, setHovered] = useState(false);
   // Bumped per toggle: remounts the icon so its pop plays (never on first paint).
@@ -111,13 +123,28 @@ export function ZoomControls({ zoom, onZoomChange, sidebar }: ZoomControlsProps)
             }}
             aria-pressed={sidebar.open}
             className="border-border! shadow-pixel mb-4"
-            title={sidebar.open ? 'Hide conversations' : 'Show conversations'}
+            title={
+              sidebar.open ? t('components.hideConversations') : t('components.showConversations')
+            }
           >
             <span key={toggles} className={`flex ${toggles > 0 ? 'pixel-pop' : ''}`}>
               <PixelIcon name={sidebar.open ? 'sidebar' : 'sidebarShut'} />
             </span>
           </Button>
         )}
+        {/* Always visible, whether or not the sidebar (and so Settings) is
+            reachable right now: one click to swap, no menu to dig through. */}
+        <Button
+          size="icon_lg"
+          variant="default"
+          onClick={() => onSetLanguage(language === 'es' ? 'en' : 'es')}
+          className="border-border! shadow-pixel mb-4 text-xs font-bold"
+          title={
+            language === 'es' ? t('components.switchToEnglish') : t('components.switchToSpanish')
+          }
+        >
+          {language === 'es' ? 'ES' : 'EN'}
+        </Button>
         {/* + and -, with the level right of them, centred between the two:
             shown while either is hovered and for a moment after a change. */}
         <div
@@ -130,7 +157,7 @@ export function ZoomControls({ zoom, onZoomChange, sidebar }: ZoomControlsProps)
             onClick={() => onZoomChange(zoom + 1)}
             disabled={maxDisabled}
             className="border-border! shadow-pixel disabled:hover:bg-btn-bg disabled:cursor-default disabled:opacity-(--btn-disabled-opacity)"
-            title="Zoom in (Ctrl+Scroll)"
+            title={t('components.zoomIn')}
           >
             <PixelIcon name="zoomIn" />
           </Button>
@@ -139,7 +166,7 @@ export function ZoomControls({ zoom, onZoomChange, sidebar }: ZoomControlsProps)
             onClick={() => onZoomChange(zoom - 1)}
             disabled={minDisabled}
             className="border-border! shadow-pixel disabled:hover:bg-btn-bg disabled:cursor-default disabled:opacity-(--btn-disabled-opacity)"
-            title="Zoom out (Ctrl+Scroll)"
+            title={t('components.zoomOut')}
           >
             <PixelIcon name="zoomOut" />
           </Button>

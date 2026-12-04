@@ -1,10 +1,12 @@
 const debug = process.env.PIXEL_AGENTS_DEBUG !== '0';
 
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { HookProvider, SessionWhereabouts } from '../../core/src/provider.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import { launchSpawn, readCompletionNotices } from './backgroundSpawns.js';
 import { TEXT_IDLE_DELAY_MS, TOOL_DONE_DELAY_MS } from './constants.js';
 import { updateContextUsage } from './contextUsage.js';
+import { getLocale } from './i18n.js';
 import { hasInlineTeammates, hasPromotedBackgroundAgent } from './teamUtils.js';
 import {
   cancelPermissionTimer,
@@ -122,8 +124,12 @@ export function setSessionMovedCallback(cb: typeof sessionMovedCallback): void {
 
 /** Format a tool status line. Delegates to the active HookProvider's formatToolStatus.
  *  Invariant: a provider is registered before any transcript lines are parsed. */
-export function formatToolStatus(toolName: string, input: Record<string, unknown>): string {
-  return hookProvider?.formatToolStatus(toolName, input) ?? `Using ${toolName}`;
+export function formatToolStatus(
+  toolName: string,
+  input: Record<string, unknown>,
+  locale: Locale,
+): string {
+  return hookProvider?.formatToolStatus(toolName, input, locale) ?? `Using ${toolName}`;
 }
 
 export function processTranscriptLine(
@@ -203,7 +209,11 @@ export function processTranscriptLine(
         for (const block of blocks) {
           if (block.type === 'tool_use' && block.id) {
             const toolName = block.name || '';
-            const status = formatToolStatus(toolName, block.input || {});
+            const status = formatToolStatus(
+              toolName,
+              block.input || {},
+              getLocale(agents.getAdapter()),
+            );
             console.log(
               `[Pixel Agents] JSONL: Agent ${agentId} - tool start: ${block.id} ${status}`,
             );
@@ -263,12 +273,17 @@ export function processTranscriptLine(
             const useJsonlToolEvents = agent.hookDelivered && hasInlineTeammates(agentId, agents);
             if (!agent.hookDelivered || useJsonlToolEvents || isSubagentSpawn) {
               const runInBackground = isSubagentSpawn && block.input?.run_in_background === true;
+              const spawnDescription =
+                isSubagentSpawn && typeof block.input?.description === 'string'
+                  ? block.input.description
+                  : undefined;
               agents.broadcast({
                 type: 'agentToolStart',
                 id: agentId,
                 toolId: block.id,
                 status,
                 toolName,
+                description: spawnDescription,
                 permissionActive: agent.permissionSent,
                 runInBackground,
                 isTeammateSpawn: isTeammateSpawn || undefined,
@@ -604,7 +619,11 @@ function processProgressRecord(
     for (const block of content) {
       if (block.type === 'tool_use' && block.id) {
         const toolName = block.name || '';
-        const status = formatToolStatus(toolName, block.input || {});
+        const status = formatToolStatus(
+          toolName,
+          block.input || {},
+          getLocale(agents.getAdapter()),
+        );
         console.log(
           `[Pixel Agents] Agent ${agentId} subagent tool start: ${block.id} ${status} (parent: ${parentToolId})`,
         );
@@ -635,6 +654,7 @@ function processProgressRecord(
           parentToolId,
           toolId: block.id,
           status,
+          toolName,
         });
       }
     }

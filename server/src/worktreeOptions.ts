@@ -8,6 +8,7 @@
 
 import * as path from 'path';
 
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { Directory, WorktreeBranch, WorktreeOptions } from '../../core/src/messages.js';
 import { WORKTREE_OPTIONS_MAX_BRANCHES } from './constants.js';
 import { freeGeneratedName } from './worktreeCreate.js';
@@ -19,11 +20,21 @@ const ORIGIN_PREFIX = 'refs/remotes/origin/';
 export async function worktreeOptionsFor(
   directory: Pick<Directory, 'path' | 'worktreeBase' | 'worktreeBranchPrefix'>,
   pickName?: () => string,
+  locale: Locale = 'en',
 ): Promise<{ ok: true; message: WorktreeOptions } | { ok: false; reason: string }> {
   const root = path.resolve(directory.path);
-  if (!isRepo(root)) return { ok: false, reason: `${root} is not a git repository.` };
+  if (!isRepo(root)) {
+    return {
+      ok: false,
+      reason:
+        locale === 'es' ? `${root} no es un repositorio git.` : `${root} is not a git repository.`,
+    };
+  }
   if (!(await git(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).ok) {
-    return { ok: false, reason: `${root} has no commits yet.` };
+    return {
+      ok: false,
+      reason: locale === 'es' ? `${root} todavía no tiene commits.` : `${root} has no commits yet.`,
+    };
   }
 
   const refs = await git(root, [
@@ -100,14 +111,19 @@ export async function handleRequestWorktreeOptions(
   directoryPath: unknown,
   directory: Directory | undefined,
   send: (msg: Record<string, unknown>) => void,
+  locale: Locale = 'en',
 ): Promise<void> {
   const at = typeof directoryPath === 'string' ? directoryPath : '';
   if (!directory) {
-    send({ type: 'worktreeRejected', directoryPath: at, reason: `${at} is not a Directory.` });
+    send({
+      type: 'worktreeRejected',
+      directoryPath: at,
+      reason: locale === 'es' ? `${at} no es un Directorio.` : `${at} is not a Directory.`,
+    });
     return;
   }
   try {
-    const options = await worktreeOptionsFor(directory);
+    const options = await worktreeOptionsFor(directory, undefined, locale);
     send(
       options.ok
         ? { ...options.message }

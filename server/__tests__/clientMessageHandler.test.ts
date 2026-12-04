@@ -12,7 +12,7 @@ import {
   handleClientMessage,
 } from '../src/clientMessageHandler.js';
 import { getHooksEnabled, readConfig, setHooksEnabled } from '../src/configPersistence.js';
-import { MAX_CHARACTER_REPEAT, TERMINAL_REQUIRES_TOKEN_REASON } from '../src/constants.js';
+import { MAX_CHARACTER_REPEAT, terminalRequiresTokenReason } from '../src/constants.js';
 import { FileStateAdapter } from '../src/fileStateAdapter.js';
 import { getPaletteCount, setExternalCharacterCount } from '../src/paletteAssigner.js';
 import { claudeProvider } from '../src/providers/hook/claude/claude.js';
@@ -969,7 +969,7 @@ describe('clientMessageHandler: standalone terminal control plane', () => {
     expect(sent).toContainEqual({
       type: 'terminalAvailability',
       available: false,
-      reason: TERMINAL_REQUIRES_TOKEN_REASON,
+      reason: terminalRequiresTokenReason(),
     });
     // No drawer tab to rebuild: the client could not attach to it anyway.
     expect(sent.map((m) => m.type)).not.toContain('terminalSessionOpened');

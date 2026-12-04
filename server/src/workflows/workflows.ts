@@ -29,6 +29,7 @@
  */
 
 import type { CheckDefinition } from '../../../core/src/checks.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type {
   WorkflowChangeTrigger,
   WorkflowCheckOutput,
@@ -52,6 +53,7 @@ import {
   WORKFLOW_USER_SKIP_NOTE,
 } from '../constants.js';
 import type { CrewPlace } from '../crews.js';
+import { getLocale } from '../i18n.js';
 import type { AgentLaunch, AgentLaunchOutcome } from '../mcp/officeOperations.js';
 import type { AgentState } from '../types.js';
 import { outputTail } from './checkOutput.js';
@@ -248,6 +250,13 @@ function holdFor(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Why the lead couldn't start, wrapping the launch's own (unlocalized) reason. */
+function couldNotStartReason(reason: string, locale: Locale): string {
+  return locale === 'es'
+    ? `El líder no pudo iniciar: ${reason}`
+    : `The lead couldn't start: ${reason}`;
+}
+
 /** A text as every office is shown it: one line, cut short. */
 function shown(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim();
@@ -394,6 +403,7 @@ export class Workflows {
    * the lead has joined, or with why nothing started.
    */
   async start(asked: WorkflowStart): Promise<WorkflowStartOutcome> {
+    const locale = getLocale(this.deps.store.getAdapter());
     const unavailable = this.deps.unavailable();
     if (unavailable !== null) return { ok: false, reason: unavailable };
     const workflow =
@@ -401,23 +411,50 @@ export class Workflows {
         ? workflowCatalog().find((candidate) => candidate.id === asked.workflowId)
         : undefined;
     if (!workflow) {
-      return { ok: false, reason: 'There is no such workflow on this host any more.' };
+      return {
+        ok: false,
+        reason:
+          locale === 'es'
+            ? 'Ese workflow ya no existe en este host.'
+            : 'There is no such workflow on this host any more.',
+      };
     }
     const request = typeof asked.request === 'string' ? asked.request.trim() : '';
     if (!request) {
-      return { ok: false, reason: 'A workflow starts from a request: write what you need.' };
+      return {
+        ok: false,
+        reason:
+          locale === 'es'
+            ? 'Un workflow arranca a partir de un pedido: escribí lo que necesitás.'
+            : 'A workflow starts from a request: write what you need.',
+      };
     }
     if (request.length > MAX_WORKFLOW_REQUEST_CHARS) {
       return {
         ok: false,
-        reason: `The request is longer than ${MAX_WORKFLOW_REQUEST_CHARS} characters. Write the essential here and give the rest to the lead in its terminal.`,
+        reason:
+          locale === 'es'
+            ? `El pedido tiene más de ${MAX_WORKFLOW_REQUEST_CHARS} caracteres. Escribí aquí lo esencial y dale el resto al líder en su terminal.`
+            : `The request is longer than ${MAX_WORKFLOW_REQUEST_CHARS} characters. Write the essential here and give the rest to the lead in its terminal.`,
       };
     }
     if (request.includes('\u0000')) {
-      return { ok: false, reason: 'The request cannot hold a NUL character.' };
+      return {
+        ok: false,
+        reason:
+          locale === 'es'
+            ? 'El pedido no puede contener un carácter NUL.'
+            : 'The request cannot hold a NUL character.',
+      };
     }
     if (typeof asked.directoryPath !== 'string' || !asked.directoryPath) {
-      return { ok: false, reason: 'A workflow starts in a Directory.' };
+      return {
+        ok: false,
+        reason:
+          locale === 'es'
+            ? 'Un workflow arranca en un Directorio.'
+            : 'A workflow starts in a Directory.',
+      };
     }
     const palette =
       typeof asked.palette === 'number' && Number.isInteger(asked.palette) && asked.palette >= 0
@@ -428,6 +465,7 @@ export class Workflows {
       request,
       directory: asked.directoryPath,
       palette,
+      locale,
     });
     return outcome.ok ? { ok: true } : outcome;
   }
@@ -470,11 +508,20 @@ export class Workflows {
     directory: string;
     palette?: number;
     change?: WorkflowChange;
+    locale?: Locale;
   }): Promise<{ ok: true; crewId: string } | { ok: false; reason: string }> {
     const { workflow, request, palette, change } = asked;
+    const locale = asked.locale ?? 'en';
     const place = this.deps.crews.startForLaunch();
     if (!place) {
-      return { ok: false, reason: this.deps.unavailable() ?? 'No Crew can be started now.' };
+      return {
+        ok: false,
+        reason:
+          this.deps.unavailable() ??
+          (locale === 'es'
+            ? 'No se puede iniciar ningún Crew ahora.'
+            : 'No Crew can be started now.'),
+      };
     }
     const crewId = place.launch.crew.id;
     // Listed before its lead launches: the lead's first call may come before
@@ -529,15 +576,17 @@ export class Workflows {
       // Its lead came and went (or the user stopped it) while the launch settled.
       return outcome.ok
         ? { ok: true, crewId }
-        : { ok: false, reason: `The lead couldn't start: ${outcome.reason}` };
+        : { ok: false, reason: couldNotStartReason(outcome.reason, locale) };
     }
     this.runs.delete(crewId);
     this.broadcast();
     return {
       ok: false,
       reason: outcome.ok
-        ? `The lead launched without the Pixel Office MCP, so it cannot run a workflow. Agent ${outcome.id} is in the office as a plain agent.`
-        : `The lead couldn't start: ${outcome.reason}`,
+        ? locale === 'es'
+          ? `El líder se lanzó sin el Pixel Office MCP, así que no puede ejecutar un workflow. El agente ${outcome.id} está en la oficina como un agente común.`
+          : `The lead launched without the Pixel Office MCP, so it cannot run a workflow. Agent ${outcome.id} is in the office as a plain agent.`
+        : couldNotStartReason(outcome.reason, locale),
     };
   }
 

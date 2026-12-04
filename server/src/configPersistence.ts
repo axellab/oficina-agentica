@@ -6,12 +6,15 @@ import {
   parseCharacterOrder,
   parseDirectoryCharacters,
 } from '../../core/src/directoryCharacters.js';
+import { isLocale, type Locale } from '../../core/src/i18n/locale.js';
 import type { DirectoryCharacterOrder, WorktreeBase } from '../../core/src/messages.js';
 import { CONFIG_FILE_NAME, PIXEL_AGENTS_DIR } from './constants.js';
 
 export interface AdapterSettings {
   soundEnabled: boolean;
   lastSeenVersion: string;
+  /** The office's UI language for this surface. */
+  language: Locale;
   alwaysShowLabels: boolean;
   ghostHeadlessAgents: boolean;
   watchAllSessions: boolean;
@@ -34,6 +37,7 @@ export interface AdapterSettings {
 export const ADAPTER_SETTING_KEYS = [
   'soundEnabled',
   'lastSeenVersion',
+  'language',
   'alwaysShowLabels',
   'ghostHeadlessAgents',
   'watchAllSessions',
@@ -105,6 +109,7 @@ export type OfficeMcpConsentAnswer = 'granted' | 'declined';
 const DEFAULT_ADAPTER_SETTINGS: AdapterSettings = {
   soundEnabled: true,
   lastSeenVersion: '',
+  language: 'en',
   alwaysShowLabels: false,
   ghostHeadlessAgents: false,
   watchAllSessions: false,
@@ -245,6 +250,7 @@ function parseAdapterSettings(raw: unknown): AdapterSettings {
       typeof obj.lastSeenVersion === 'string'
         ? obj.lastSeenVersion
         : DEFAULT_ADAPTER_SETTINGS.lastSeenVersion,
+    language: isLocale(obj.language) ? obj.language : DEFAULT_ADAPTER_SETTINGS.language,
     alwaysShowLabels:
       typeof obj.alwaysShowLabels === 'boolean'
         ? obj.alwaysShowLabels

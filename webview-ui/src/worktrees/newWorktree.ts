@@ -5,6 +5,7 @@
  * this only saves a round trip for the common mistakes.
  */
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type {
   WorktreeBranch,
   WorktreeBranchLocation,
@@ -78,20 +79,35 @@ export function filterBranches(
 
 /** Why `name` can't name the Worktree, or null when it can (as far as the
  *  office can tell: a taken folder is the server's to say). */
-export function newWorktreeNameProblem(name: string, options: WorktreeOptions): string | null {
-  if (name.length === 0) return 'Give the worktree a name.';
+export function newWorktreeNameProblem(
+  name: string,
+  options: WorktreeOptions,
+  locale: Locale = 'en',
+): string | null {
+  const es = locale === 'es';
+  if (name.length === 0) {
+    return es ? 'Ponle un nombre al worktree.' : 'Give the worktree a name.';
+  }
   if (name.length > WORKTREE_NAME_MAX_LENGTH) {
-    return `At most ${WORKTREE_NAME_MAX_LENGTH} characters.`;
+    return es
+      ? `Como máximo ${WORKTREE_NAME_MAX_LENGTH} caracteres.`
+      : `At most ${WORKTREE_NAME_MAX_LENGTH} characters.`;
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) {
-    return 'Use letters, digits, ".", "_" and "-", starting with a letter or digit.';
+    return es
+      ? 'Usa letras, números, ".", "_" y "-", empezando con una letra o número.'
+      : 'Use letters, digits, ".", "_" and "-", starting with a letter or digit.';
   }
   if (name.includes('..') || name.endsWith('.') || name.toLowerCase().endsWith('.lock')) {
-    return `"${name}" can't be a branch name.`;
+    return es
+      ? `"${name}" no puede ser el nombre de una rama.`
+      : `"${name}" can't be a branch name.`;
   }
   const branch = `${options.prefix}${name}`;
   if (options.branches.some((b) => b.location === 'local' && b.name === branch)) {
-    return `A branch named ${branch} already exists.`;
+    return es
+      ? `Ya existe una rama llamada ${branch}.`
+      : `A branch named ${branch} already exists.`;
   }
   return null;
 }

@@ -93,6 +93,7 @@ export type ClientMessage =
   | CharactersEditing
   | UndoAgentCharacterEdit
   | SetSoundEnabled
+  | SetLanguage
   | SetLastSeenVersion
   | SetAlwaysShowLabels
   | SetGhostHeadlessAgents
@@ -216,6 +217,7 @@ export interface AgentToolStart {
   toolId: string;
   status: string;
   toolName?: string;
+  description?: string;
   permissionActive?: boolean;
   runInBackground?: boolean;
   isTeammateSpawn?: boolean;
@@ -248,6 +250,7 @@ export interface SubagentToolStart {
   parentToolId: string;
   toolId: string;
   status: string;
+  toolName?: string;
 }
 
 export interface SubagentToolDone {
@@ -526,6 +529,7 @@ export interface SettingsLoaded {
   extensionVersion: string;
   watchAllSessions: boolean;
   alwaysShowLabels: boolean;
+  language: Language;
   ghostHeadlessAgents: boolean;
   hooksEnabled: boolean;
   externalAssetDirectories: string[];
@@ -534,6 +538,8 @@ export interface SettingsLoaded {
   showHostDirectories: boolean;
   uploadDirectory?: string;
 }
+
+export type Language = 'en' | 'es';
 
 export interface BypassPermissionsUpdated {
   type: 'bypassPermissionsUpdated';
@@ -1062,6 +1068,11 @@ export interface UndoAgentCharacterEdit {
 export interface SetSoundEnabled {
   type: 'setSoundEnabled';
   enabled: boolean;
+}
+
+export interface SetLanguage {
+  type: 'setLanguage';
+  language: Language;
 }
 
 export interface SetLastSeenVersion {

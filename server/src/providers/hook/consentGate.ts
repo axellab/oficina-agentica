@@ -5,6 +5,7 @@
  * side of it. The full rule, with its rejected alternatives, is docs/adr/0001.
  */
 
+import type { Locale } from '../../../../core/src/i18n/locale.js';
 import type { HooksConsentRequest } from '../../../../core/src/messages.js';
 import type { HookProvider } from '../../../../core/src/provider.js';
 
@@ -35,19 +36,21 @@ export interface ConsentGateState {
 export function hooksConsentRequest(
   state: ConsentGateState,
   provider: Pick<HookProvider, 'id' | 'consentDisclosure' | 'isCliInstalled'>,
+  locale: Locale,
 ): HooksConsentRequest | null {
   if (state.installed || state.consentAnswered || !state.hooksEnabled || !state.privileged) {
     return null;
   }
-  return replayedConsentRequest(provider);
+  return replayedConsentRequest(provider, locale);
 }
 
 /** The same ask, unconditionally: Settings → Replay the Intro (`replayIntro`, privileged only), where the user asks
  *  to be asked again. Every answer is an absolute state (below), so re-asking whatever is on disk is safe. */
 export function replayedConsentRequest(
   provider: Pick<HookProvider, 'id' | 'consentDisclosure' | 'isCliInstalled'>,
+  locale: Locale,
 ): HooksConsentRequest {
-  const { headline, summary = headline, disclosure } = provider.consentDisclosure();
+  const { headline, summary = headline, disclosure } = provider.consentDisclosure(locale);
   return {
     type: 'hooksConsentRequest',
     providerId: provider.id,

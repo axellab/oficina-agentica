@@ -26,7 +26,7 @@ describe('consent copy', () => {
   // and where it stops, and how to undo it. The event count is read from the
   // real list — a hardcoded number becomes a lie the next time it changes.
   it('carries all five disclosure facts', () => {
-    const full = `${CONSENT_INSTALL_HEADLINE}\n\n${CONSENT_DISCLOSURE}`;
+    const full = `${CONSENT_INSTALL_HEADLINE('en')}\n\n${CONSENT_DISCLOSURE('en')}`;
     expect(full).toContain('~/.claude/settings.json');
     expect(full).toContain(`${CLAUDE_HOOK_EVENTS.length.toString()} Claude Code events`);
     expect(full).toContain('your existing settings are kept');
@@ -42,14 +42,14 @@ describe('consent copy', () => {
   // would still pass the assertion above while silently depending on how a
   // surface renders its title.
   it('keeps every disclosure fact in the shared block, not the headline', () => {
-    expect(CONSENT_DISCLOSURE).toContain('~/.claude/settings.json');
-    expect(CONSENT_DISCLOSURE).toContain(
+    expect(CONSENT_DISCLOSURE('en')).toContain('~/.claude/settings.json');
+    expect(CONSENT_DISCLOSURE('en')).toContain(
       `${CLAUDE_HOOK_EVENTS.length.toString()} Claude Code events`,
     );
-    expect(CONSENT_DISCLOSURE).toContain(`settings.json${SETTINGS_BACKUP_SUFFIX}`);
-    expect(CONSENT_DISCLOSURE).toContain('tool names and tool inputs');
-    expect(CONSENT_DISCLOSURE).toContain('127.0.0.1');
-    expect(CONSENT_DISCLOSURE).toContain('Settings → Instant Detection (Hooks)');
+    expect(CONSENT_DISCLOSURE('en')).toContain(`settings.json${SETTINGS_BACKUP_SUFFIX}`);
+    expect(CONSENT_DISCLOSURE('en')).toContain('tool names and tool inputs');
+    expect(CONSENT_DISCLOSURE('en')).toContain('127.0.0.1');
+    expect(CONSENT_DISCLOSURE('en')).toContain('Settings → Instant Detection (Hooks)');
   });
 
   // The ask is about a FIRST install and nothing else. A user who already has
@@ -57,17 +57,17 @@ describe('consent copy', () => {
   // would be copy for a surface that no longer exists. The disclosure asks in
   // install terms ("adds hooks"), and the headline is a pure welcome.
   it('asks about a first install, the only case that prompts', () => {
-    expect(CONSENT_DISCLOSURE).toContain('adds hooks');
-    expect(CONSENT_INSTALL_HEADLINE).not.toContain('already installed');
-    expect(CONSENT_DISCLOSURE).not.toContain('already installed');
+    expect(CONSENT_DISCLOSURE('en')).toContain('adds hooks');
+    expect(CONSENT_INSTALL_HEADLINE('en')).not.toContain('already installed');
+    expect(CONSENT_DISCLOSURE('en')).not.toContain('already installed');
   });
 
   // One short paragraph, the facts in order (what, data, undo): the Intro shows
   // it beside the Pixel Office MCP's disclosure on a single step.
   it('is one paragraph, the facts in order', () => {
-    expect(CONSENT_DISCLOSURE).not.toContain('\n');
-    expect(CONSENT_DISCLOSURE).toBe(
-      [CONSENT_FACT_WHAT, CONSENT_FACT_DATA, CONSENT_FACT_REVERSIBLE].join(' '),
+    expect(CONSENT_DISCLOSURE('en')).not.toContain('\n');
+    expect(CONSENT_DISCLOSURE('en')).toBe(
+      [CONSENT_FACT_WHAT('en'), CONSENT_FACT_DATA('en'), CONSENT_FACT_REVERSIBLE('en')].join(' '),
     );
   });
 });

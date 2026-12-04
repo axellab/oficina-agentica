@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type {
   WorkflowChangeTrigger,
   WorkflowChangeTriggerState,
@@ -12,16 +13,17 @@ import { Button } from '../components/ui/Button.js';
 import { PixelIcon } from '../components/ui/PixelIcon.js';
 import { PixelText } from '../components/ui/PixelText.js';
 import { AGENT_CARD_HEIGHT_PX, WORKFLOW_PANEL_WIDTH_PX } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import {
   canSkipStage,
   checkHasOutput,
   checkLine,
   panelCount,
   runProgress,
-  STAGE_STATE_LABEL,
+  stageStateLabel,
   stageTitle,
-  TRIGGER_STATE_LABEL,
   triggersSummary,
+  triggerStateLabel,
   triggerTitle,
 } from './workflowView.js';
 
@@ -79,6 +81,7 @@ export function WorkflowPanel({
   triggersPaused = false,
   onSetTriggersPaused,
 }: WorkflowPanelProps) {
+  const { t, locale } = useT();
   const [collapsed, setCollapsed] = useState(true);
   if (runs.length === 0 && triggers.length === 0) return null;
   const single = runs.length === 1 ? runs[0] : undefined;
@@ -98,24 +101,26 @@ export function WorkflowPanel({
           {runs.length === 0 ? (
             <>
               {/* No run: what the watch is doing. */}
-              Change triggers
+              {t('workflows.changeTriggers')}
               <span className="text-text-muted" data-testid="change-triggers-summary">
-                {triggersSummary(triggers, triggersPaused)}
+                {triggersSummary(triggers, triggersPaused, locale)}
               </span>
             </>
           ) : (
             <>
-              {single ? 'Workflow' : 'Workflows'}
+              {single ? t('workflows.workflow') : t('workflows.workflowsPlural')}
               {/* One run: its stages closed against all of them. Several: how many runs. */}
               <PixelText text={panelCount(runs)} />
-              {single?.finished && <span className="text-text-muted">finished</span>}
+              {single?.finished && (
+                <span className="text-text-muted">{t('workflows.finished')}</span>
+              )}
             </>
           )}
         </span>
         <Button
           variant="ghost"
           size="sm"
-          aria-label={collapsed ? 'Show the workflow' : 'Hide the workflow'}
+          aria-label={collapsed ? t('workflows.showWorkflow') : t('workflows.hideWorkflow')}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed((c) => !c)}
         >
@@ -169,19 +174,20 @@ interface TriggersSectionProps {
 /** The host's Change triggers: each Directory watched, the Workflow a change
  *  starts there and where the watch stands, with why when it waits. */
 function TriggersSection({ triggers, paused, onSetPaused }: TriggersSectionProps) {
+  const { t, locale } = useT();
   return (
     <section
       className="border-t-2 border-border py-6 flex flex-col gap-6"
       data-testid="change-triggers"
       data-paused={paused ? 'true' : 'false'}
     >
-      <span className="text-text-muted">Started by each change</span>
+      <span className="text-text-muted">{t('workflows.startedByEachChange')}</span>
       <ul className="list-none m-0 pl-0 flex flex-col">
         {triggers.map((trigger) => (
           <li
             key={trigger.directoryName}
             className="flex flex-col py-2 min-w-0 leading-tight"
-            title={triggerTitle(trigger)}
+            title={triggerTitle(trigger, locale)}
             data-testid="change-trigger"
             data-state={trigger.state}
           >
@@ -191,7 +197,7 @@ function TriggersSection({ triggers, paused, onSetPaused }: TriggersSectionProps
               </span>
               <span className="shrink-0 text-xs text-text-muted">{trigger.workflowName}</span>
               <span className={`shrink-0 text-xs ${TRIGGER_STATE_CLASS[trigger.state]}`}>
-                {TRIGGER_STATE_LABEL[trigger.state]}
+                {triggerStateLabel(trigger.state, locale)}
               </span>
             </span>
             {trigger.note && (
@@ -212,14 +218,10 @@ function TriggersSection({ triggers, paused, onSetPaused }: TriggersSectionProps
             variant="ghost"
             size="sm"
             data-testid="change-triggers-pause"
-            title={
-              paused
-                ? 'Watch again, from the newest commit of each Directory'
-                : 'Start no run for a change until resumed. Commits made meanwhile are not reviewed.'
-            }
+            title={paused ? t('workflows.watchAgainTitle') : t('workflows.pauseTitle')}
             onClick={() => onSetPaused(!paused)}
           >
-            {paused ? 'Resume Triggers' : 'Pause Triggers'}
+            {paused ? t('workflows.resumeTriggers') : t('workflows.pauseTriggers')}
           </Button>
         </div>
       )}
@@ -267,7 +269,20 @@ interface StageRowProps {
   onShowCheckOutput?: () => void;
 }
 
+/** "Skip this stage? ..." the skip confirmation, with its check clause when the stage has one. */
+function skipStageQuestion(locale: Locale, hasCheck: boolean): string {
+  if (locale === 'es') {
+    return hasCheck
+      ? '¿Omitir esta etapa? El run sigue sin ella, y su chequeo no cierra nada. Avísale al líder en su terminal.'
+      : '¿Omitir esta etapa? El run sigue sin ella. Avísale al líder en su terminal.';
+  }
+  return hasCheck
+    ? 'Skip this stage? The run goes on without it, and its check closes nothing. Tell the lead in its terminal.'
+    : 'Skip this stage? The run goes on without it. Tell the lead in its terminal.';
+}
+
 function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
+  const { t, locale } = useT();
   const [open, setOpen] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const skip = onSkip && canSkipStage(stage) ? onSkip : undefined;
@@ -287,7 +302,7 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
       <span className="shrink-0 text-xs text-text-muted">{stage.roleName}</span>
       {stage.required && (
         <span className="shrink-0 text-xs text-warning" data-testid="workflow-stage-required">
-          required
+          {t('workflows.required')}
         </span>
       )}
     </span>
@@ -296,7 +311,7 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
   return (
     <li
       className={`flex items-start gap-8 py-2 min-w-0 ${STAGE_ROW_CLASS[stage.state]}`}
-      title={stageTitle(stage)}
+      title={stageTitle(stage, locale)}
       data-testid="workflow-stage"
       data-stage-id={stage.id}
       data-state={stage.state}
@@ -320,7 +335,7 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
         ) : (
           heading
         )}
-        <span className="sr-only">{STAGE_STATE_LABEL[stage.state]}</span>
+        <span className="sr-only">{stageStateLabel(stage.state, locale)}</span>
         {stage.note && (
           <span
             className="text-xs text-text-muted overflow-hidden text-ellipsis whitespace-nowrap"
@@ -336,20 +351,18 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
             data-testid="workflow-stage-check"
             data-check-state={stage.check.state}
           >
-            Check: {checkLine(stage.check)}
+            {t('workflows.check')}: {checkLine(stage.check, locale)}
           </span>
         )}
         {shown &&
           (confirmSkip && skip ? (
             <span className="flex flex-col gap-4 py-4 text-text">
               <span className="text-xs">
-                Skip this stage? The run goes on without it
-                {stage.check ? ', and its check closes nothing' : ''}. Tell the lead in its
-                terminal.
+                {skipStageQuestion(locale, stage.check !== undefined)}
               </span>
               <span className="flex gap-6">
                 <Button variant="default" size="sm" onClick={() => setConfirmSkip(false)}>
-                  Keep It
+                  {t('workflows.keepIt')}
                 </Button>
                 <Button
                   variant="accent"
@@ -361,7 +374,7 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
                     skip();
                   }}
                 >
-                  Skip Stage
+                  {t('workflows.skipStage')}
                 </Button>
               </span>
             </span>
@@ -374,7 +387,7 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
                   data-testid="workflow-stage-output"
                   onClick={showOutput}
                 >
-                  Check Output
+                  {t('workflows.checkOutput')}
                 </Button>
               )}
               {skip && (
@@ -384,7 +397,7 @@ function StageRow({ stage, onSkip, onShowCheckOutput }: StageRowProps) {
                   data-testid="workflow-stage-skip"
                   onClick={() => setConfirmSkip(true)}
                 >
-                  Skip Stage
+                  {t('workflows.skipStage')}
                 </Button>
               )}
             </span>
@@ -402,6 +415,7 @@ interface RunSectionProps extends StageActions {
 }
 
 function RunSection({ run, counted, onStop, onSkipStage, onShowCheckOutput }: RunSectionProps) {
+  const { t } = useT();
   const [confirmStop, setConfirmStop] = useState(false);
 
   return (
@@ -418,17 +432,17 @@ function RunSection({ run, counted, onStop, onSkipStage, onShowCheckOutput }: Ru
           {run.startedByChange && (
             <span
               className="shrink-0 text-xs text-text-muted"
-              title="Started by a change trigger: new commits landed in its Directory"
+              title={t('workflows.startedByChangeTitle')}
               data-testid="workflow-run-by-change"
             >
-              by a change
+              {t('workflows.byAChange')}
             </span>
           )}
         </span>
         {counted && (
           <span className="shrink-0 flex items-center gap-6 text-xs text-text-muted">
             <PixelText text={runProgress(run)} />
-            {run.finished && <span>finished</span>}
+            {run.finished && <span>{t('workflows.finished')}</span>}
           </span>
         )}
       </div>
@@ -456,22 +470,20 @@ function RunSection({ run, counted, onStop, onSkipStage, onShowCheckOutput }: Ru
       {onStop &&
         (confirmStop ? (
           <div className="flex flex-col gap-4">
-            <span className="text-xs">
-              Stop this workflow? Its agents keep running, but stop working with each other.
-            </span>
+            <span className="text-xs">{t('workflows.confirmStopQuestion')}</span>
             <div className="flex gap-6">
               <Button variant="default" size="sm" onClick={() => setConfirmStop(false)}>
-                Keep Going
+                {t('workflows.keepGoing')}
               </Button>
               <Button variant="accent" size="sm" onClick={() => onStop(run.crewId)}>
-                Stop Workflow
+                {t('workflows.stopWorkflow')}
               </Button>
             </div>
           </div>
         ) : (
           <div>
             <Button variant="ghost" size="sm" onClick={() => setConfirmStop(true)}>
-              Stop Workflow
+              {t('workflows.stopWorkflow')}
             </Button>
           </div>
         ))}

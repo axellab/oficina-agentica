@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import { Modal } from '../components/ui/Modal.js';
+import { useT } from '../i18n/I18nContext.js';
 import {
   closePcShell,
   closingForDelete,
@@ -17,6 +18,7 @@ import {
  * Mounted at App's top level, so both shells show it.
  */
 export function PcShellCloseDialog() {
+  const { t } = useT();
   const { question } = usePcShells();
   // Keep the last question on screen while the dialog drops away.
   const last = useRef(question);
@@ -28,7 +30,7 @@ export function PcShellCloseDialog() {
     <Modal
       isOpen={question !== null}
       onClose={dismissPcShellQuestion}
-      title="A command is still running"
+      title={t('pcShells.commandStillRunningTitle')}
     >
       <div
         data-testid="pc-shell-close-question"
@@ -37,19 +39,17 @@ export function PcShellCloseDialog() {
         <p className="text-sm m-0 break-words">
           {shown.command ? (
             <>
-              <span className="text-text">{shown.command}</span> is still running in this shell.
+              <span className="text-text">{shown.command}</span> {t('pcShells.stillRunningSuffix')}
             </>
           ) : (
-            'Something may still be running in this shell.'
+            t('pcShells.somethingMayBeRunning')
           )}{' '}
-          {closingForDelete()
-            ? 'Deleting this PC closes its shell and stops it.'
-            : 'Closing the shell stops it.'}
+          {closingForDelete() ? t('pcShells.deletingClosesShell') : t('pcShells.closingStopsShell')}
         </p>
         <div className="flex gap-4 justify-end">
-          <Button onClick={dismissPcShellQuestion}>Keep Running</Button>
+          <Button onClick={dismissPcShellQuestion}>{t('pcShells.keepRunning')}</Button>
           <Button variant="accent" onClick={() => closePcShell(shown.id, true)}>
-            {closingForDelete() ? 'Close Shell and Delete' : 'Close Shell'}
+            {closingForDelete() ? t('pcShells.closeShellAndDelete') : t('pcShells.closeShell')}
           </Button>
         </div>
       </div>

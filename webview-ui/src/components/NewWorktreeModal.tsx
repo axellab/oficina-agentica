@@ -6,6 +6,7 @@ import type {
   WorktreeOptions,
 } from '../../../core/src/messages.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
+import { useT } from '../i18n/I18nContext.js';
 import {
   branchKey,
   filterBranches,
@@ -41,11 +42,16 @@ export function NewWorktreeModal({
   onSubmit: (choices: WorktreeChoices) => void;
   onClose: () => void;
 }) {
+  const { t } = useT();
   return (
     <Modal
       isOpen={directory !== null}
       onClose={onClose}
-      title={directory ? `New worktree in ${directory.name}` : 'New worktree'}
+      title={
+        directory
+          ? `${t('newWorktreeModal.newWorktreeInPrefix')} ${directory.name}`
+          : t('newWorktreeModal.newWorktreeTitle')
+      }
       className="w-[min(420px,100%)]"
     >
       {options ? (
@@ -57,7 +63,7 @@ export function NewWorktreeModal({
         />
       ) : (
         <div data-testid="new-worktree-loading" className="px-10 py-8 text-sm text-text-muted">
-          Reading branches…
+          {t('newWorktreeModal.readingBranches')}
         </div>
       )}
     </Modal>
@@ -73,6 +79,7 @@ function NewWorktreeForm({
   onSubmit: (choices: WorktreeChoices) => void;
   onClose: () => void;
 }) {
+  const { t } = useT();
   const [name, setName] = useState(options.name);
   const [filter, setFilter] = useState('');
   // null = the current commit (a detached checkout, which has no branch).
@@ -114,7 +121,7 @@ function NewWorktreeForm({
       }}
     >
       <label className="flex flex-col gap-2 text-xs text-text-muted">
-        Name
+        {t('newWorktreeModal.name')}
         <input
           ref={nameRef}
           data-testid="new-worktree-name"
@@ -146,11 +153,15 @@ function NewWorktreeForm({
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-8">
-          <span className="text-xs text-text-muted">Start from</span>
+          <span className="text-xs text-text-muted">{t('newWorktreeModal.startFrom')}</span>
           {/* Which branches are listed: each chip shows or hides its own;
               both may be on, never neither. */}
           {bothOffered && (
-            <span className="flex gap-4" role="group" aria-label="Branches shown">
+            <span
+              className="flex gap-4"
+              role="group"
+              aria-label={t('newWorktreeModal.branchesShownLabel')}
+            >
               {(['local', 'origin'] as const).map((location) => (
                 <LocationChip
                   key={location}
@@ -166,7 +177,7 @@ function NewWorktreeForm({
           data-testid="new-worktree-filter"
           type="text"
           value={filter}
-          placeholder="Filter branches"
+          placeholder={t('newWorktreeModal.filterBranchesPlaceholder')}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -175,14 +186,14 @@ function NewWorktreeForm({
         />
         <div
           role="radiogroup"
-          aria-label="Start from"
+          aria-label={t('newWorktreeModal.startFrom')}
           data-testid="new-worktree-branches"
           className="flex flex-col max-h-200 overflow-y-auto pixel-scrollbar border-2 border-border"
         >
           {detached && filter.trim() === '' && (
             <BranchRow
-              label="Current commit"
-              tag="detached"
+              label={t('newWorktreeModal.currentCommit')}
+              tag={t('newWorktreeModal.detachedTag')}
               selected={from === null}
               onSelect={() => setFrom(null)}
             />
@@ -191,29 +202,33 @@ function NewWorktreeForm({
             <BranchRow
               key={branchKey(branch)}
               label={branch.name}
-              tag={branch.location}
-              note={branch.current ? 'current' : undefined}
+              tag={t(
+                branch.location === 'local' ? 'newWorktreeModal.local' : 'newWorktreeModal.origin',
+              )}
+              note={branch.current ? t('newWorktreeModal.currentNote') : undefined}
               selected={sameBranch(from ?? undefined, branch)}
               onSelect={() => setFrom(branch)}
             />
           ))}
           {shown.length === 0 && (
-            <span className="text-sm text-text-muted py-4 px-4">No branch matches.</span>
+            <span className="text-sm text-text-muted py-4 px-4">
+              {t('newWorktreeModal.noBranchMatches')}
+            </span>
           )}
         </div>
         {from?.location === 'origin' && (
           <span className="text-2xs text-text-muted leading-tight">
-            Origin is fetched first, so it starts from the latest {from.name}.
+            {t('newWorktreeModal.originFetchedPrefix')} {from.name}.
           </span>
         )}
       </div>
 
       <div className="flex items-center justify-end gap-8 pt-4">
         <Button variant="default" size="sm" onClick={onClose}>
-          Cancel
+          {t('newWorktreeModal.cancel')}
         </Button>
         <Button variant="accent" size="sm" data-testid="new-worktree-launch" onClick={submit}>
-          Launch
+          {t('newWorktreeModal.launch')}
         </Button>
       </div>
     </div>
@@ -229,12 +244,16 @@ function LocationChip({
   pressed: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useT();
+  const locationLabel = t(
+    location === 'local' ? 'newWorktreeModal.local' : 'newWorktreeModal.origin',
+  );
   return (
     <button
       type="button"
       aria-pressed={pressed}
       data-testid={`new-worktree-show-${location}`}
-      title={pressed ? `Hide ${location} branches` : `Show ${location} branches`}
+      title={`${pressed ? t('newWorktreeModal.hide') : t('newWorktreeModal.show')} ${locationLabel} ${t('newWorktreeModal.branchesWord')}`}
       onClick={onToggle}
       className={`text-2xs py-1 px-6 border-2 rounded-none cursor-pointer ${
         pressed
@@ -242,7 +261,7 @@ function LocationChip({
           : 'bg-transparent border-border text-text-muted hover:text-text'
       }`}
     >
-      {location}
+      {locationLabel}
     </button>
   );
 }

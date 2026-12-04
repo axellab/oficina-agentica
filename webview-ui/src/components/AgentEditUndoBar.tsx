@@ -1,3 +1,4 @@
+import { useT } from '../i18n/I18nContext.js';
 import { undoButtonLabel } from '../officeMcp/agentLayoutEdits.js';
 import type { AgentLayoutEditControls } from '../officeMcp/useAgentLayoutEdits.js';
 import { Button } from './ui/Button.js';
@@ -8,8 +9,9 @@ import { Button } from './ui/Button.js';
  * same operation as undo_layout_edit. Shows why when the server refused it.
  */
 export function AgentEditUndoBar({ edits }: { edits: AgentLayoutEditControls }) {
+  const { t, locale } = useT();
   const { entry } = edits;
-  const label = undoButtonLabel(entry);
+  const label = undoButtonLabel(entry, locale);
   if (!label && !entry.refused) return null;
   return (
     <div className="absolute top-8 left-1/2 -translate-x-1/2 z-10 flex gap-4 items-center pixel-panel p-4 max-w-[90vw]">
@@ -18,7 +20,7 @@ export function AgentEditUndoBar({ edits }: { edits: AgentLayoutEditControls }) 
           variant="default"
           size="md"
           onClick={edits.undo}
-          title="Restore the layout from before this agent's edit"
+          title={t('components.restoreLayoutBeforeEdit')}
           icon="undo"
         >
           {label}

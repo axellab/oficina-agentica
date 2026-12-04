@@ -12,6 +12,7 @@ import {
   MUSIC_VISUALIZER_HEIGHT_PX,
 } from '../constants.js';
 import { useDismiss } from '../hooks/useDismiss.js';
+import { useT } from '../i18n/I18nContext.js';
 import { findTouch } from '../touch/touchPrimitives.js';
 import { MOODS } from './moods.js';
 import { officeRadio } from './musicEngine.js';
@@ -141,6 +142,8 @@ const FRAME = {
  * Never plays on its own — browsers only start audio from a click.
  */
 export function MusicPlayer({ mobile }: { mobile: boolean }) {
+  const { t, locale } = useT();
+  useEffect(() => officeRadio.setLocale(locale), [locale]);
   const radio = useOfficeRadio();
   const [open, setOpen] = useState(false);
   // Phone only: whether the player is out (it starts tucked away each load).
@@ -196,8 +199,8 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           variant={radio.playing ? 'active' : 'default'}
           className="w-32! h-32! shrink-0"
           onClick={() => void officeRadio.toggle()}
-          aria-label={radio.playing ? 'Pause music' : 'Play music'}
-          title={radio.playing ? 'Pause music' : 'Play music'}
+          aria-label={radio.playing ? t('music.pauseMusic') : t('music.playMusic')}
+          title={radio.playing ? t('music.pauseMusic') : t('music.playMusic')}
         >
           <PixelIcon name={radio.playing ? 'pause' : 'next'} />
         </Button>
@@ -205,8 +208,8 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           size="icon_lg"
           className="w-32! h-32! shrink-0"
           onClick={() => officeRadio.skip()}
-          aria-label="Next tune"
-          title="Next tune"
+          aria-label={t('music.nextTune')}
+          title={t('music.nextTune')}
         >
           <PixelIcon name="skip" />
         </Button>
@@ -228,8 +231,8 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           className="w-28! h-32! shrink-0"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          aria-label="Music settings"
-          title="Mood and song code"
+          aria-label={t('music.musicSettings')}
+          title={t('music.moodAndSongCode')}
         >
           <PixelIcon name="settings" />
         </Button>
@@ -266,7 +269,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
         type="button"
         {...sheet.handlers}
         onClick={() => settle(true)}
-        aria-label="Show music player"
+        aria-label={t('music.showMusicPlayer')}
         tabIndex={shown ? -1 : 0}
         className={`absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 px-16 py-6 text-2xs text-text-muted select-none touch-none bg-transparent border-0 ${shown ? '' : 'pointer-events-auto'}`}
         style={{
@@ -278,7 +281,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
         <span className="flex rotate-180">
           <PixelIcon name="down" scale={1} />
         </span>
-        <span className="whitespace-nowrap leading-none">Swipe up for music</span>
+        <span className="whitespace-nowrap leading-none">{t('music.swipeUpForMusic')}</span>
       </button>
       <div
         ref={rootRef}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { Role, RoleColor, Workflow } from '../../../core/src/messages.js';
 import { LAUNCH_DRAWER_PENCIL_GAP_PX, ROLE_COLOR_HEX, ROLE_SWATCH_SIZE_PX } from '../constants.js';
 import { useCrews } from '../crews/crewStore.js';
@@ -8,6 +9,7 @@ import { useDismiss } from '../hooks/useDismiss.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
 import type { LaunchAs } from '../hooks/useLaunchActions.js';
 import { useLongPress } from '../hooks/useLongPress.js';
+import { useT } from '../i18n/I18nContext.js';
 import { useRoles } from '../roles/roleStore.js';
 import { roleTitle } from '../roles/roleView.js';
 import { useWorkflows } from '../workflows/workflowStore.js';
@@ -110,6 +112,27 @@ export interface RosterPick {
  * launches nothing yet: the surface asks for the request first. Dropped
  * whenever the drawer closes, like the Role and the Crew.
  */
+/** The Crew tooltip when a Workflow picked the Crew switch (no agent to name). */
+function crewWorkflowTooltip(locale: Locale, maxAgents: number): string {
+  return locale === 'es'
+    ? `Los agentes de un workflow trabajan como un Crew (hasta ${maxAgents}), sin pedirte permiso.`
+    : `A workflow's agents work as a Crew (up to ${maxAgents}), without asking you.`;
+}
+
+/** The Crew tooltip offering to start one with the picked agent. */
+function crewStartTooltip(locale: Locale, maxAgents: number): string {
+  return locale === 'es'
+    ? `Inicia un Crew con este agente: él y los agentes que lance (hasta ${maxAgents}) trabajarán juntos sin pedirte permiso.`
+    : `Start a Crew with this agent: it and the agents it launches (up to ${maxAgents}) work together without asking you.`;
+}
+
+/** The Role row's tooltip once a Workflow has locked it to its own lead. */
+function workflowLedByTooltip(locale: Locale, workflowName: string, leadRoleName: string): string {
+  return locale === 'es'
+    ? `El workflow ${workflowName} está liderado por ${leadRoleName}.`
+    : `The ${workflowName} workflow is led by the ${leadRoleName}.`;
+}
+
 export function LaunchDrawer({
   isOpen,
   directories,
@@ -120,6 +143,7 @@ export function LaunchDrawer({
   onHoldOpen,
   className = '',
 }: LaunchDrawerProps) {
+  const { t, locale } = useT();
   const drawerRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
   // Every row's element by its Directory's path: the stack is measured
@@ -156,7 +180,7 @@ export function LaunchDrawer({
   const role = workflow
     ? roles.find((candidate) => candidate.id === workflow.leadRoleId)
     : pickedRole;
-  const roleName = workflow ? workflow.leadRoleName : (pickedRole?.name ?? NONE_LABEL);
+  const roleName = workflow ? workflow.leadRoleName : (pickedRole?.name ?? t('launchDrawer.none'));
   const crewOn = workflow !== undefined || (crewWanted && crews?.available === true);
 
   // The latest callback, for the effect below: it must run when the drawer
@@ -272,10 +296,10 @@ export function LaunchDrawer({
               data-testid="role-picker"
               aria-expanded={choosing === 'role'}
               aria-disabled={workflow !== undefined}
-              aria-label={`Role: ${roleName}`}
+              aria-label={`${t('launchDrawer.roleLabel')}: ${roleName}`}
               title={
                 workflow
-                  ? `The ${workflow.name} workflow is led by the ${workflow.leadRoleName}.`
+                  ? workflowLedByTooltip(locale, workflow.name, workflow.leadRoleName)
                   : role?.description || undefined
               }
               onClick={() => {
@@ -286,7 +310,7 @@ export function LaunchDrawer({
               }}
               className={`${ROLE_ROW_CLASS} bg-transparent justify-between gap-10 ${workflow ? LOCKED_ROW_CLASS : ''}`}
             >
-              <span className="text-text-muted">Role</span>
+              <span className="text-text-muted">{t('launchDrawer.roleLabel')}</span>
               <span className="flex items-center gap-6 min-w-0">
                 {role && <RoleSwatch color={role.color} />}
                 <span className="overflow-hidden text-ellipsis">{roleName}</span>
@@ -310,13 +334,13 @@ export function LaunchDrawer({
               data-testid="crew-switch"
               aria-checked={crewOn}
               aria-disabled={!crews.available || workflow !== undefined}
-              aria-label={`Crew: ${crewOn ? 'on' : 'off'}`}
+              aria-label={`${t('launchDrawer.crewLabel')}: ${crewOn ? t('launchDrawer.onLower') : t('launchDrawer.offLower')}`}
               title={
                 workflow
-                  ? `A workflow's agents work as a Crew (up to ${crews.maxAgents}), without asking you.`
+                  ? crewWorkflowTooltip(locale, crews.maxAgents)
                   : crews.available
-                    ? `Start a Crew with this agent: it and the agents it launches (up to ${crews.maxAgents}) work together without asking you.`
-                    : crews.unavailableReason || 'A Crew cannot be started here.'
+                    ? crewStartTooltip(locale, crews.maxAgents)
+                    : crews.unavailableReason || t('launchDrawer.crewUnavailableFallback')
               }
               onClick={() => {
                 if (!crews.available || workflow) return;
@@ -327,10 +351,10 @@ export function LaunchDrawer({
                 workflow ? 'cursor-default!' : crews.available ? '' : LOCKED_ROW_CLASS
               }`}
             >
-              <span className="text-text-muted">Crew</span>
+              <span className="text-text-muted">{t('launchDrawer.crewLabel')}</span>
               <span className="flex items-center gap-6">
                 {crewOn && <PixelIcon name="crew" />}
-                {crewOn ? 'On' : 'Off'}
+                {crewOn ? t('launchDrawer.on') : t('launchDrawer.off')}
               </span>
             </button>
           </div>
@@ -347,12 +371,11 @@ export function LaunchDrawer({
               data-testid="workflow-picker"
               aria-expanded={choosing === 'workflow'}
               aria-disabled={!workflows.available}
-              aria-label={`Workflow: ${workflow?.name ?? NONE_LABEL}`}
+              aria-label={`${t('launchDrawer.workflowLabel')}: ${workflow?.name ?? t('launchDrawer.none')}`}
               title={
                 workflows.available
-                  ? workflow?.description ||
-                    'Hand a request to a workflow: its lead takes it through the stages with the Roles it needs.'
-                  : workflows.unavailableReason || 'A workflow cannot be started here.'
+                  ? workflow?.description || t('launchDrawer.workflowDefaultTooltip')
+                  : workflows.unavailableReason || t('launchDrawer.workflowUnavailableFallback')
               }
               onClick={() => {
                 if (!workflows.available) return;
@@ -363,11 +386,11 @@ export function LaunchDrawer({
                 workflows.available ? '' : LOCKED_ROW_CLASS
               }`}
             >
-              <span className="text-text-muted">Workflow</span>
+              <span className="text-text-muted">{t('launchDrawer.workflowLabel')}</span>
               <span className="flex items-center gap-6 min-w-0">
                 {workflow && <PixelIcon name="workflow" />}
                 <span className="overflow-hidden text-ellipsis">
-                  {workflow?.name ?? NONE_LABEL}
+                  {workflow?.name ?? t('launchDrawer.none')}
                 </span>
                 <PixelIcon name="down" className={choosing === 'workflow' ? 'rotate-180' : ''} />
               </span>
@@ -408,7 +431,7 @@ export function LaunchDrawer({
                 >
                   <RoleSwatch color={roles.find((role) => role.id === group.leadRoleId)?.color} />
                   <span className="overflow-hidden text-ellipsis">
-                    {group.leadRoleName || 'No lead'}
+                    {group.leadRoleName || t('launchDrawer.noLead')}
                   </span>
                 </div>
                 {group.workflows.map((option) => (
@@ -431,7 +454,7 @@ export function LaunchDrawer({
               onMouseEnter={() => dispatch({ type: 'hoverNone' })}
             >
               <DropdownItem onClick={onAddDirectory} className="text-base text-accent-bright">
-                + Directory
+                {t('launchDrawer.addDirectory')}
               </DropdownItem>
             </div>
             <div
@@ -493,9 +516,6 @@ export function LaunchDrawer({
   );
 }
 
-/** What a row and its list's first option say while nothing is picked. */
-const NONE_LABEL = 'None';
-
 /** A row of the drawer that is not a DropdownItem (it needs ARIA state or a
  *  tooltip), drawn like one. Its background is the caller's: two background
  *  utilities on one element are settled by the stylesheet's order, not the
@@ -533,6 +553,7 @@ interface RoleOptionProps {
  *  description and their names as the tooltip (hover only: the drawer is too
  *  narrow to print them). */
 function RoleOption({ role, selected, onPick }: RoleOptionProps) {
+  const { t, locale } = useT();
   const playbooks = role?.playbooks?.length ?? 0;
   return (
     <button
@@ -540,7 +561,7 @@ function RoleOption({ role, selected, onPick }: RoleOptionProps) {
       data-testid="role-option"
       data-role-id={role?.id ?? ''}
       aria-pressed={selected}
-      title={role ? roleTitle(role) : undefined}
+      title={role ? roleTitle(role, locale) : undefined}
       onClick={() => onPick(role?.id)}
       className={`${ROLE_ROW_CLASS} gap-6 ${selected ? 'bg-active-bg' : 'bg-transparent'}`}
     >
@@ -551,7 +572,7 @@ function RoleOption({ role, selected, onPick }: RoleOptionProps) {
         <span aria-hidden="true" className="shrink-0" style={{ width: ROLE_SWATCH_SIZE_PX }} />
       )}
       <span data-testid="role-option-name" className="flex-1 min-w-0 overflow-hidden text-ellipsis">
-        {role?.name ?? NONE_LABEL}
+        {role?.name ?? t('launchDrawer.none')}
       </span>
       {playbooks > 0 && (
         // How many Playbooks its agents are launched with; the tooltip names them.
@@ -578,6 +599,7 @@ interface WorkflowOptionProps {
 /** One Workflow to pick from: its name, its description as the tooltip (the
  *  request dialog prints it, with the stages, before anything starts). */
 function WorkflowOption({ workflow, selected, onPick }: WorkflowOptionProps) {
+  const { t } = useT();
   return (
     <button
       type="button"
@@ -588,30 +610,25 @@ function WorkflowOption({ workflow, selected, onPick }: WorkflowOptionProps) {
       onClick={() => onPick(workflow?.id)}
       className={`${ROLE_ROW_CLASS} justify-between gap-10 ${selected ? 'bg-active-bg' : 'bg-transparent'}`}
     >
-      <span className="overflow-hidden text-ellipsis">{workflow?.name ?? NONE_LABEL}</span>
+      <span className="overflow-hidden text-ellipsis">
+        {workflow?.name ?? t('launchDrawer.none')}
+      </span>
       {workflow?.source === 'user' && (
         <span
           aria-hidden="true"
           className="shrink-0 text-2xs text-text-muted border-2 border-border pl-4 pr-2 leading-none"
         >
-          yours
+          {t('launchDrawer.yoursBadge')}
         </span>
       )}
     </button>
   );
 }
 
-/** What each of a row's buttons looks like and is called. */
-const ROW_BUTTON_LOOKS: Record<
-  RowButtonId,
-  { icon: PixelIconName; title: string; label: (directory: Directory) => string }
-> = {
-  edit: { icon: 'pencil', title: 'Edit directory', label: (d) => `Edit ${d.name}` },
-  worktree: {
-    icon: 'worktree',
-    title: 'Launch in a new worktree',
-    label: (d) => `New worktree in ${d.name}`,
-  },
+/** Which icon each of a row's buttons shows. */
+const ROW_BUTTON_ICONS: Record<RowButtonId, PixelIconName> = {
+  edit: 'pencil',
+  worktree: 'worktree',
 };
 
 function RowButton({
@@ -623,15 +640,21 @@ function RowButton({
   directory: Directory;
   onPress: (id: RowButtonId, directory: Directory) => void;
 }) {
-  const look = ROW_BUTTON_LOOKS[id];
+  const { t } = useT();
+  const title =
+    id === 'edit' ? t('launchDrawer.editDirectoryTitle') : t('launchDrawer.newWorktreeTitle');
+  const label =
+    id === 'edit'
+      ? `${t('launchDrawer.editWord')} ${directory.name}`
+      : `${t('launchDrawer.newWorktreeInPrefix')} ${directory.name}`;
   return (
     <button
       onClick={() => onPress(id, directory)}
-      aria-label={look.label(directory)}
-      title={look.title}
+      aria-label={label}
+      title={title}
       className="flex items-center px-8 bg-bg border-2 border-border rounded-none shadow-pixel cursor-pointer leading-none text-text-muted hover:text-text"
     >
-      <PixelIcon name={look.icon} />
+      <PixelIcon name={ROW_BUTTON_ICONS[id]} />
     </button>
   );
 }
@@ -665,6 +688,7 @@ function DirectoryRow({
   onHover,
   onLongPress,
 }: DirectoryRowProps) {
+  const { t } = useT();
   // A long press reveals the row's buttons (touch only: a mouse hovers).
   const longPress = useLongPress(onLongPress, hasButtons);
 
@@ -701,7 +725,7 @@ function DirectoryRow({
               aria-hidden="true"
               className="shrink-0 text-2xs text-text-muted border-2 border-border pl-4 pr-2 leading-none"
             >
-              host
+              {t('launchDrawer.hostBadge')}
             </span>
           )}
         </span>

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { Button } from '../components/ui/Button.js';
 import { Modal } from '../components/ui/Modal.js';
+import { useT } from '../i18n/I18nContext.js';
 import { dismissPcShellRejection, usePcShells } from './pcShellStore.js';
 
 /**
@@ -11,6 +12,7 @@ import { dismissPcShellRejection, usePcShells } from './pcShellStore.js';
  * top level, so both shells show it.
  */
 export function PcShellRejectedModal() {
+  const { t } = useT();
   const { rejected } = usePcShells();
   // Keep the last reason on screen while the dialog drops away.
   const last = useRef(rejected);
@@ -22,15 +24,16 @@ export function PcShellRejectedModal() {
     <Modal
       isOpen={rejected !== null}
       onClose={dismissPcShellRejection}
-      title="Couldn't open the shell"
+      title={t('pcShells.rejectedTitle')}
     >
       <div data-testid="pc-shell-rejected" className="flex flex-col gap-8 px-10 py-4 max-w-md">
         <p role="alert" className="text-sm m-0 break-words">
+          {/* Server-authored: left untranslated here (a separate batch owns it). */}
           {shown.reason}
         </p>
         <div className="flex justify-end">
           <Button variant="accent" size="sm" onClick={dismissPcShellRejection}>
-            OK
+            {t('pcShells.ok')}
           </Button>
         </div>
       </div>

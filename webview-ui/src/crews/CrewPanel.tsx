@@ -11,6 +11,7 @@ import {
   CREW_MEMBER_MAX_INDENT_LEVELS,
   CREW_PANEL_WIDTH_PX,
 } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import { crewAgentCount, crewEventLine, crewMemberTitle, crewRows } from './crewView.js';
 
 interface CrewPanelProps {
@@ -35,6 +36,7 @@ const BORDER_PX = 2;
  * agent's desk.
  */
 export function CrewPanel({ crews, maxAgents, onEnd }: CrewPanelProps) {
+  const { t } = useT();
   const [collapsed, setCollapsed] = useState(true);
   if (crews.length === 0) return null;
   const single = crews.length === 1 ? crews[0] : undefined;
@@ -52,15 +54,15 @@ export function CrewPanel({ crews, maxAgents, onEnd }: CrewPanelProps) {
       >
         <span className="text-accent-bright flex items-center gap-6">
           <PixelIcon name="crew" scale={1} />
-          {single ? 'Crew' : 'Crews'}
+          {single ? t('crews.crew') : t('crews.crewsPlural')}
           {/* One Crew: its agents against the most it holds. Several: all their agents. */}
           <PixelText text={single ? `${agents} / ${maxAgents}` : `${agents}`} />
-          {single?.ended && <span className="text-text-muted">ended</span>}
+          {single?.ended && <span className="text-text-muted">{t('crews.ended')}</span>}
         </span>
         <Button
           variant="ghost"
           size="sm"
-          aria-label={collapsed ? 'Show the Crew' : 'Hide the Crew'}
+          aria-label={collapsed ? t('crews.showCrew') : t('crews.hideCrew')}
           aria-expanded={!collapsed}
           onClick={() => setCollapsed((c) => !c)}
         >
@@ -78,7 +80,7 @@ export function CrewPanel({ crews, maxAgents, onEnd }: CrewPanelProps) {
           <CrewSection
             key={crew.id}
             crew={crew}
-            heading={single ? undefined : `Crew ${index + 1}`}
+            heading={single ? undefined : `${t('crews.crew')} ${index + 1}`}
             maxAgents={maxAgents}
             onEnd={onEnd}
           />
@@ -96,6 +98,7 @@ interface CrewSectionProps {
 }
 
 function CrewSection({ crew, heading, maxAgents, onEnd }: CrewSectionProps) {
+  const { t, locale } = useT();
   const [confirmEnd, setConfirmEnd] = useState(false);
   // Newest first: the list is short and the last thing done is what is asked about.
   const events = [...crew.events].reverse();
@@ -113,7 +116,7 @@ function CrewSection({ crew, heading, maxAgents, onEnd }: CrewSectionProps) {
             {heading}
             <PixelText text={`${crew.members.length} / ${maxAgents}`} />
           </span>
-          {crew.ended && <span>ended</span>}
+          {crew.ended && <span>{t('crews.ended')}</span>}
         </div>
       )}
 
@@ -125,7 +128,7 @@ function CrewSection({ crew, heading, maxAgents, onEnd }: CrewSectionProps) {
             style={{
               paddingLeft: Math.min(depth, CREW_MEMBER_MAX_INDENT_LEVELS) * CREW_MEMBER_INDENT_PX,
             }}
-            title={crewMemberTitle(crew, member)}
+            title={crewMemberTitle(crew, member, locale)}
             data-testid="crew-member"
             data-agent-id={member.agentId}
             data-launched-by={member.launchedBy}
@@ -152,9 +155,9 @@ function CrewSection({ crew, heading, maxAgents, onEnd }: CrewSectionProps) {
               key={`${event.at}:${events.length - index}`}
               data-testid="crew-event"
               data-kind={event.kind}
-              title={`${new Date(event.at).toLocaleTimeString()} · ${crewEventLine(event)}`}
+              title={`${new Date(event.at).toLocaleTimeString()} · ${crewEventLine(event, undefined, locale)}`}
             >
-              <span className="block">{crewEventLine(event, crew)}</span>
+              <span className="block">{crewEventLine(event, crew, locale)}</span>
               {event.gist && (
                 <span className="block text-text-muted overflow-hidden text-ellipsis whitespace-nowrap">
                   {event.gist}
@@ -166,29 +169,25 @@ function CrewSection({ crew, heading, maxAgents, onEnd }: CrewSectionProps) {
       )}
 
       {crew.ended ? (
-        <p className="m-0 text-xs text-text-muted">
-          Its agents keep running on their own: they no longer launch, message or close each other.
-        </p>
+        <p className="m-0 text-xs text-text-muted">{t('crews.endedAgentsNote')}</p>
       ) : (
         onEnd &&
         (confirmEnd ? (
           <div className="flex flex-col gap-4">
-            <span className="text-xs">
-              End this Crew? Its agents keep running, but stop working with each other.
-            </span>
+            <span className="text-xs">{t('crews.confirmEndQuestion')}</span>
             <div className="flex gap-6">
               <Button variant="default" size="sm" onClick={() => setConfirmEnd(false)}>
-                Keep the Crew
+                {t('crews.keepTheCrew')}
               </Button>
               <Button variant="accent" size="sm" onClick={() => onEnd(crew.id)}>
-                End Crew
+                {t('crews.endCrew')}
               </Button>
             </div>
           </div>
         ) : (
           <div>
             <Button variant="ghost" size="sm" onClick={() => setConfirmEnd(true)}>
-              End Crew
+              {t('crews.endCrew')}
             </Button>
           </div>
         ))

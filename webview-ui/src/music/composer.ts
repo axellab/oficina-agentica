@@ -12,6 +12,7 @@
  * outro — about three minutes, then the radio picks the next one.
  */
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import {
   type BassStyle,
   CADENCE,
@@ -456,12 +457,15 @@ function renderDrums(t: Tools, base: number, kit: DrumKit, bars: number, fill: b
 
 /** Writes one tune. The same seed, mood and root give the same tune: the
  *  root comes from the previous tune's (`prevRoot`), or is pinned by `root`
- *  (a shared song code). */
+ *  (a shared song code). `locale` only affects the displayed `name` (drawn
+ *  last, from `tuneName`): the song code stays mood/root/seed, so it's the
+ *  same code in either language. Defaults to English for existing callers. */
 export function makeSong(
   seed: number,
   moodKey: MoodKey,
   prevRoot: number | null,
   pinnedRoot?: number,
+  locale: Locale = 'en',
 ): Song {
   const r = rng(seed);
   const mood = MOODS[moodKey];
@@ -584,7 +588,7 @@ export function makeSong(
     modeName: MODE_NAME[mode],
     bpm,
     stepDur: 60 / bpm / 4,
-    name: tuneName(r, moodKey),
+    name: tuneName(r, moodKey, locale),
     steps: S,
   };
 }

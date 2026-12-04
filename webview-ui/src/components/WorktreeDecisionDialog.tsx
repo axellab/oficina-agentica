@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type {
   AgentCloseQuestion,
   Directory,
   WorktreeLeaveChoice,
 } from '../../../core/src/messages.js';
 import type { WorktreeDecisionError } from '../hooks/useExtensionMessages.js';
+import { useT } from '../i18n/I18nContext.js';
 import { transport } from '../transport/index.js';
 import {
   decisionKey,
@@ -18,15 +20,30 @@ import { Button } from './ui/Button.js';
 import { Modal } from './ui/Modal.js';
 import { PixelIcon } from './ui/PixelIcon.js';
 
-const files = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
-
 /** "1 file" inside a sentence, kept on one line. */
 function FileCount({ n }: { n: number }) {
+  const { t } = useT();
   return (
     <span className="whitespace-nowrap">
-      {n} {n === 1 ? 'file' : 'files'}
+      {n} {n === 1 ? t('worktreeDialogs.file') : t('worktreeDialogs.files')}
     </span>
   );
+}
+
+/** "You have 3 uncommitted files" in the dialog's title, in natural word order per locale. */
+function uncommittedTitle(locale: Locale, n: number): string {
+  const word =
+    n === 1 ? (locale === 'es' ? 'archivo' : 'file') : locale === 'es' ? 'archivos' : 'files';
+  return locale === 'es'
+    ? `Tienes ${n} ${word} sin confirmar`
+    : `You have ${n} uncommitted ${word}`;
+}
+
+/** "Delete 3 files for good?", the discard confirmation, in natural word order per locale. */
+function confirmDeleteQuestion(locale: Locale, n: number): string {
+  const word =
+    n === 1 ? (locale === 'es' ? 'archivo' : 'file') : locale === 'es' ? 'archivos' : 'files';
+  return locale === 'es' ? `¿Eliminar ${n} ${word} para siempre?` : `Delete ${n} ${word} for good?`;
 }
 
 /**
@@ -189,42 +206,40 @@ export function CloseAgentQuestionDialog({
 /** A choice for the files a Worktree holds, as the panel names it. */
 export type WorktreeFilesChoice = 'save' | 'keep' | 'discard';
 
-const CHOICE_LOOKS: Record<
-  WorktreeFilesChoice,
-  { label: string; caption: (branch: string) => string; testId: string }
-> = {
-  save: {
-    label: 'Commit to branch',
-    caption: (branch) =>
-      `Saved on branch ${branch}; the worktree folder is deleted to free up space.`,
-    testId: 'worktree-choice-commit',
-  },
-  keep: {
-    label: 'Leave as is',
-    caption: () => 'Leave uncommitted, the worktree folder stays, you can resume anytime later.',
-    testId: 'worktree-choice-leave',
-  },
-  discard: {
-    label: 'Delete changes',
-    caption: () => 'Discard worktree entirely.',
-    testId: 'worktree-choice-delete',
-  },
+const CHOICE_LOOKS: Record<WorktreeFilesChoice, { labelKey: string; testId: string }> = {
+  save: { labelKey: 'worktreeDialogs.commitLabel', testId: 'worktree-choice-commit' },
+  keep: { labelKey: 'worktreeDialogs.leaveLabel', testId: 'worktree-choice-leave' },
+  discard: { labelKey: 'worktreeDialogs.deleteLabel', testId: 'worktree-choice-delete' },
 };
+
+/** Each choice's consequence line, under its label. */
+function choiceCaption(
+  t: (key: string) => string,
+  choice: WorktreeFilesChoice,
+  branch: string,
+): string {
+  switch (choice) {
+    case 'save':
+      return `${t('worktreeDialogs.savedOnBranchPrefix')} ${branch}${t('worktreeDialogs.savedOnBranchSuffix')}`;
+    case 'keep':
+      return t('worktreeDialogs.keepCaption');
+    case 'discard':
+      return t('worktreeDialogs.discardCaption');
+  }
+}
 
 /** A dialog's title: "You have 1 uncommitted file". */
 function UncommittedTitle({ n }: { n: number }) {
-  return (
-    <span>
-      You have {n} uncommitted {n === 1 ? 'file' : 'files'}
-    </span>
-  );
+  const { locale } = useT();
+  return <span>{uncommittedTitle(locale, n)}</span>;
 }
 
 /** Where the files are: "in ⑂ brave-otter (Directory)". */
 function WhereLine({ branch, directoryName }: { branch: string; directoryName?: string }) {
+  const { t } = useT();
   return (
     <p className="text-sm m-0 break-words text-text-muted">
-      in{' '}
+      {t('worktreeDialogs.in')}{' '}
       <span className="whitespace-nowrap text-text">
         <PixelIcon name="worktree" scale={1} className="inline-block align-baseline mr-4" />
         {branch}
@@ -265,6 +280,7 @@ export function WorktreeChoices({
   /** A Back button below the choices (the list's panel). */
   onBack?: () => void;
 }) {
+  const { t, locale } = useT();
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const captionIds = useId();
   return (
@@ -277,12 +293,10 @@ export function WorktreeChoices({
       )}
       {confirmingDiscard ? (
         <>
-          <p className="text-sm m-0">
-            Delete <FileCount n={count} /> for good?
-          </p>
+          <p className="text-sm m-0">{confirmDeleteQuestion(locale, count)}</p>
           <div className="flex gap-4 justify-end flex-wrap">
             <Button variant="default" size="sm" onClick={() => setConfirmingDiscard(false)}>
-              Back
+              {t('worktreeDialogs.back')}
             </Button>
             <Button
               variant="default"
@@ -291,22 +305,27 @@ export function WorktreeChoices({
               data-testid="worktree-confirm-delete-files"
               onClick={() => onAnswer('discard')}
             >
-              Delete {files(count)}
+              {t('worktreeDialogs.deleteWord')} <FileCount n={count} />
             </Button>
           </div>
         </>
       ) : (
         <>
-          <div role="group" aria-label="What to do with them" className="flex flex-col">
+          <div
+            role="group"
+            aria-label={t('worktreeDialogs.whatToDoAriaLabel')}
+            className="flex flex-col"
+          >
             {choices.map((choice, i) => {
               const look = CHOICE_LOOKS[choice];
+              const label = t(look.labelKey);
               const captionId = `${captionIds}-${choice}`;
               return (
                 <button
                   key={choice}
                   type="button"
                   data-testid={look.testId}
-                  aria-label={look.label}
+                  aria-label={label}
                   aria-describedby={captionId}
                   autoFocus={i === 0}
                   data-default={choice === 'save' ? 'true' : undefined}
@@ -326,11 +345,11 @@ export function WorktreeChoices({
                     <span
                       className={`text-sm ${choice === 'discard' ? 'text-danger' : 'text-text'}`}
                     >
-                      {look.label}
+                      {label}
                     </span>
                   </span>
                   <span id={captionId} className="pl-14 text-2xs text-text-muted break-words">
-                    {look.caption(branch)}
+                    {choiceCaption(t, choice, branch)}
                   </span>
                 </button>
               );
@@ -339,7 +358,7 @@ export function WorktreeChoices({
           {onBack && (
             <div className="flex justify-end">
               <Button variant="default" size="sm" onClick={onBack}>
-                Back
+                {t('worktreeDialogs.back')}
               </Button>
             </div>
           )}

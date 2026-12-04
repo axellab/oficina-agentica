@@ -10,6 +10,8 @@
  * makes a new entry, so a view can show each landing or refusal once.
  */
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
+
 export interface AgentEditEntry {
   /** The agent whose edit an undo would revert (and what it did), or null when there is none. */
   undoable: { agentId: number; agentName: string; summary: string | null } | null;
@@ -69,6 +71,9 @@ export function createAgentEditStatus(
 }
 
 /** The undo button's label, or null when there is nothing to undo. */
-export function undoButtonLabel(e: AgentEditEntry): string | null {
-  return e.undoable ? `Undo ${e.undoable.agentName}'s edit` : null;
+export function undoButtonLabel(e: AgentEditEntry, locale: Locale = 'en'): string | null {
+  if (!e.undoable) return null;
+  return locale === 'es'
+    ? `Deshacer la edición de ${e.undoable.agentName}`
+    : `Undo ${e.undoable.agentName}'s edit`;
 }

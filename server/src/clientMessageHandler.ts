@@ -1,4 +1,5 @@
 import type { StateAdapter } from '../../core/src/adapter.js';
+import { DEFAULT_LOCALE } from '../../core/src/i18n/locale.js';
 import type { Directory } from '../../core/src/messages.js';
 import { rosterPick } from '../../core/src/paletteUtils.js';
 import type { HookProvider } from '../../core/src/provider.js';
@@ -26,7 +27,7 @@ import {
   setHooksEnabled,
   writeConfig,
 } from './configPersistence.js';
-import { MAX_CHARACTER_REPEAT, TERMINAL_REQUIRES_TOKEN_REASON } from './constants.js';
+import { MAX_CHARACTER_REPEAT, terminalRequiresTokenReason } from './constants.js';
 import {
   conversationLimitsFrom,
   conversationQueryFrom,
@@ -45,6 +46,7 @@ import {
 } from './directories.js';
 import { collectDirectorySuggestions } from './directorySuggestions.js';
 import { hostDirectory } from './hostDirectory.js';
+import { getLocale } from './i18n.js';
 import { readLayoutFromFile, writeLayoutToFile } from './layoutPersistence.js';
 import type { OfficeMcpFeature } from './mcp/composeOfficeMcp.js';
 import { getPaletteCount } from './paletteAssigner.js';
@@ -144,6 +146,7 @@ export interface ClientMessageContext {
 
 // ── Setting key constants (mirror adapters/vscode/constants.ts) ──
 const KEY_SOUND_ENABLED = 'pixel-agents.soundEnabled';
+const KEY_LANGUAGE = 'pixel-agents.language';
 const KEY_LAST_SEEN_VERSION = 'pixel-agents.lastSeenVersion';
 const KEY_ALWAYS_SHOW_LABELS = 'pixel-agents.alwaysShowLabels';
 const KEY_GHOST_HEADLESS_AGENTS = 'pixel-agents.ghostHeadlessAgents';
@@ -361,7 +364,9 @@ export function handleClientMessage(
     case 'closePcShell':
       // A PC's shell: privileged (past the gate above), and only where this
       // office opens them over /ws (the registry refuses without terminals).
-      if (ctx.pcShellControl) handlePcShellMessage(ctx.pcShellControl, msg, (m) => send({ ...m }));
+      if (ctx.pcShellControl) {
+        handlePcShellMessage(ctx.pcShellControl, msg, (m) => send({ ...m }), getLocale(adapter));
+      }
       break;
 
     case 'requestWorktrees':
@@ -373,6 +378,7 @@ export function handleClientMessage(
         msg.directoryPath,
         launchDirectoryFor(ctx, msg.directoryPath as string | undefined),
         send,
+        getLocale(adapter),
       );
       break;
 
@@ -480,6 +486,10 @@ export function handleClientMessage(
       adapter?.setSetting(KEY_SOUND_ENABLED, msg.enabled);
       break;
 
+    case 'setLanguage':
+      adapter?.setSetting(KEY_LANGUAGE, msg.language);
+      break;
+
     case 'setLastSeenVersion':
       adapter?.setSetting(KEY_LAST_SEEN_VERSION, msg.version as string);
       break;
@@ -532,7 +542,9 @@ export function handleClientMessage(
     case 'replayIntro': {
       // The Intro's asks again, to this office alone, in the handshake's order
       // (the hooks asks, then the MCP's); the answers are the usual ones.
-      for (const provider of hookProviders) send({ ...replayedConsentRequest(provider) });
+      for (const provider of hookProviders) {
+        send({ ...replayedConsentRequest(provider, getLocale(adapter)) });
+      }
       ctx.officeMcp?.replayAsk((m) => send({ ...m }));
       break;
     }
@@ -771,7 +783,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
       available: privileged && ctx.ptyManager.isAvailable(),
       reason:
         ctx.ptyManager.unavailableReason() ??
-        (privileged ? undefined : TERMINAL_REQUIRES_TOKEN_REASON),
+        (privileged ? undefined : terminalRequiresTokenReason(getLocale(adapter))),
     });
   }
 
@@ -850,6 +862,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
             privileged: ctx.privileged === true,
           },
           provider,
+          getLocale(adapter),
         );
         if (request) send({ ...request }); // spread: WsSend takes an index-signature shape
       });
@@ -1000,6 +1013,7 @@ function settingsSnapshot(adapter: StateAdapter | undefined) {
   return {
     type: 'settingsLoaded',
     soundEnabled: adapter?.getSetting(KEY_SOUND_ENABLED, true) ?? true,
+    language: adapter?.getSetting(KEY_LANGUAGE, DEFAULT_LOCALE) ?? DEFAULT_LOCALE,
     lastSeenVersion: adapter?.getSetting(KEY_LAST_SEEN_VERSION, '') ?? '',
     extensionVersion: process.env.PIXEL_AGENTS_VERSION ?? '',
     watchAllSessions: adapter?.getSetting(KEY_WATCH_ALL_SESSIONS, false) ?? false,

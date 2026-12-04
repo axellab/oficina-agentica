@@ -10,6 +10,8 @@
  * Pure: no DOM, no office state.
  */
 
+import { DEFAULT_LOCALE, type Locale } from '../i18n/locale.js';
+import { FURNITURE_LABELS_ES } from './furnitureLabelsEs.js';
 import type { FurnitureCondition, FurnitureInteractive, FurniturePanel } from './interactive.js';
 import { LABEL_PLACEHOLDER, type LabelPlaceholder } from './interactive.js';
 
@@ -84,6 +86,12 @@ function holds(condition: FurnitureCondition, facts: PieceUse): boolean {
 const anyHolds = (when: readonly FurnitureCondition[], facts: PieceUse): boolean =>
   when.some((c) => holds(c, facts));
 
+/** `text`, as its Spanish translation (furnitureLabelsEs.ts) under `locale`, or
+ *  unchanged — in English, or when the map has none for it — otherwise. */
+function localized(text: string, locale: Locale): string {
+  return locale === 'es' ? (FURNITURE_LABELS_ES[text] ?? text) : text;
+}
+
 function fill(text: string, facts: PieceUse): string {
   // The validator only lets a known placeholder into a line shown on its own fact,
   // so the fact is there whenever the line is.
@@ -120,14 +128,16 @@ export function pieceState(
 export function pieceLabel(
   interactive: FurnitureInteractive | undefined,
   use: PieceUse,
+  locale: Locale = DEFAULT_LOCALE,
 ): PieceView['label'] {
   const spec = interactive?.label;
   if (!spec) return null;
+  const name = localized(spec.name, locale);
   const line = spec.lines?.find((l) => anyHolds(l.when, use));
-  if (!line) return { name: spec.name, line: null };
+  if (!line) return { name, line: null };
   // A line that names what the panel holds, in an office that isn't told: "Busy".
   const unnamed = use.panelInUse?.name === null && line.text.includes('{panel}');
-  return { name: spec.name, line: unnamed ? PANEL_IN_USE_UNNAMED : fill(line.text, use) };
+  return { name, line: unnamed ? PANEL_IN_USE_UNNAMED : fill(localized(line.text, locale), use) };
 }
 
 /** Where a click on a piece leads under the office's facts, or null when it offers none. */
@@ -150,10 +160,11 @@ export function pieceClick(
 export function pieceView(
   interactive: FurnitureInteractive | undefined,
   facts: PieceFacts,
+  locale: Locale = DEFAULT_LOCALE,
 ): PieceView {
   return {
     state: pieceState(interactive, facts),
-    label: pieceLabel(interactive, facts),
+    label: pieceLabel(interactive, facts, locale),
     click: pieceClick(interactive, facts),
   };
 }

@@ -6,6 +6,7 @@ import {
   ROLE_COLOR_HEX,
 } from '../constants.js';
 import { activeCrewOf, useCrews } from '../crews/crewStore.js';
+import { useT } from '../i18n/I18nContext.js';
 import { ContextBar } from '../office/ContextBar.js';
 import { contextLeft, useAgentContextUsed } from '../office/contextGauge.js';
 import type { CardVariant, CloseMode } from './cardBar.js';
@@ -61,6 +62,7 @@ export function AgentCard({
   onSelect,
   onClose,
 }: AgentCardProps) {
+  const { t } = useT();
   const contextUsed = useAgentContextUsed(agentId);
   // The Crew it is free in (never an ended one): the server's list, not the look.
   const inCrew = activeCrewOf(useCrews(), agentId) !== undefined;
@@ -128,7 +130,7 @@ export function AgentCard({
             e.stopPropagation();
             onClose(agentId);
           }}
-          title="Close agent"
+          title={t('office.closeAgent')}
           className={CLOSE_MODE[close]}
         >
           {/* The × is drawn a pixel left of its grid's centre: nudged right,

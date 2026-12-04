@@ -23,6 +23,7 @@ import {
   CHARACTER_PAINT_FALLBACK,
 } from '../../constants.js';
 import { type BoxSize, useBoxSize } from '../../hooks/useBoxSize.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { pieceName } from '../items.js';
 import { ArmedButton } from './ArmedButton.js';
 import { ItemTools } from './ItemTools.js';
@@ -44,28 +45,40 @@ import { ViewButton } from './ViewButton.js';
 /** The editor canvas's view: one frame (sized like any frame; drawn by hand below). */
 const FRAME_VIEW: SpriteView = { kind: 'frame', facing: 'down', frame: 0 };
 
-const TOOLS: { id: EditorTool; label: string; short: string; key: string; help: string }[] = [
-  { id: 'pencil', label: 'Pencil', short: 'Pencil', key: 'B', help: 'Paint pixels of this piece.' },
+const TOOLS: {
+  id: EditorTool;
+  labelKey: string;
+  shortKey: string;
+  key: string;
+  helpKey: string;
+}[] = [
+  {
+    id: 'pencil',
+    labelKey: 'characters.toolPencil',
+    shortKey: 'characters.toolPencil',
+    key: 'B',
+    helpKey: 'characters.toolPencilHelp',
+  },
   {
     id: 'eraser',
-    label: 'Eraser',
-    short: 'Eraser',
+    labelKey: 'characters.toolEraser',
+    shortKey: 'characters.toolEraser',
     key: 'E',
-    help: 'Remove this piece’s pixels so whatever is underneath shows.',
+    helpKey: 'characters.toolEraserHelp',
   },
   {
     id: 'restore',
-    label: 'Restore',
-    short: 'Restore',
+    labelKey: 'characters.toolRestore',
+    shortKey: 'characters.toolRestore',
     key: 'R',
-    help: 'Put pixels back to the generated piece.',
+    helpKey: 'characters.toolRestoreHelp',
   },
   {
     id: 'picker',
-    label: 'Pick colour',
-    short: 'Pick',
+    labelKey: 'characters.toolPickColour',
+    shortKey: 'characters.toolPickColourShort',
     key: 'I',
-    help: 'Click one of this piece’s pixels to paint with its colour.',
+    helpKey: 'characters.toolPickColourHelp',
   },
 ];
 /** Bresenham: every pixel from a to b. */
@@ -143,6 +156,7 @@ export function PixelEditor() {
     redo,
     status,
   } = studio;
+  const { t } = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const body = useRef<HTMLDivElement | null>(null);
@@ -262,7 +276,7 @@ export function PixelEditor() {
     const base = renderer.layerBase(profile, layerOf(ed.pix))?.data;
     const o = cellAt(ed.frame, y * FRAME_W + x);
     if (!base || !isOpaque(base[o + 3])) {
-      status('That pixel isn’t part of this piece. Pick one of its own pixels.', 'err');
+      status(t('characters.notPartOfPieceError'), 'err');
       return;
     }
     status('');
@@ -271,30 +285,33 @@ export function PixelEditor() {
 
   const frameEdited = hasEdits(profile, ed.pix, ed.frame);
   const pieceEdited = hasEdits(profile, ed.pix);
-  const tool = TOOLS.find((t) => t.id === ed.tool)!;
+  const tool = TOOLS.find((opt) => opt.id === ed.tool)!;
 
   return (
     <div className="chv-editor">
       <div className="chv-ed-head">
         <div>
-          <h2>Edit {pieceLabel}</h2>
+          <h2>
+            {t('characters.edit')} {pieceLabel}
+          </h2>
           <div className="chv-ed-frame">
-            Frame <b>{FRAME_NAMES[ed.frame % FRAMES_PER_ROW]}</b> · facing <b>{ROW_NAMES[row]}</b>
+            {t('characters.frameWord')} <b>{FRAME_NAMES[ed.frame % FRAMES_PER_ROW]}</b> ·{' '}
+            {t('characters.facingWord')} <b>{ROW_NAMES[row]}</b>
           </div>
         </div>
         {phone ? (
-          <ViewButton title="Back to the sheet" onClick={closeEditor}>
+          <ViewButton title={t('characters.backToSheet')} onClick={closeEditor}>
             <PixelIcon name="prev" />
-            Sheet
+            {t('characters.sheetWord')}
           </ViewButton>
         ) : (
           <ViewButton primary onClick={closeEditor}>
-            Done
+            {t('characters.done')}
           </ViewButton>
         )}
       </div>
 
-      <div className="chv-chips" role="group" aria-label="Piece to edit">
+      <div className="chv-chips" role="group" aria-label={t('characters.pieceToEditAriaLabel')}>
         {worn.map((piece) => (
           <button
             key={piece.pix}
@@ -302,7 +319,7 @@ export function PixelEditor() {
             className={hasEdits(profile, piece.pix) ? 'chv-chip chv-chip-edited' : 'chv-chip'}
             title={
               hasEdits(profile, piece.pix)
-                ? `${pieceName(renderer, profile, piece.pix)} has edits`
+                ? `${pieceName(renderer, profile, piece.pix)} ${t('characters.hasEdits')}`
                 : undefined
             }
             aria-pressed={piece.pix === ed.pix}
@@ -326,7 +343,7 @@ export function PixelEditor() {
             <canvas
               ref={overlay}
               className="chv-ed-overlay"
-              aria-label="Frame being edited"
+              aria-label={t('characters.frameBeingEditedAriaLabel')}
               onPointerDown={(e) => {
                 const p = pixelAt(e);
                 if (!p) return;
@@ -371,27 +388,29 @@ export function PixelEditor() {
         </div>
 
         <div className="chv-ed-tools">
-          <div className="chv-toolrow" role="group" aria-label="Tool">
-            {TOOLS.map((t) => (
+          <div className="chv-toolrow" role="group" aria-label={t('characters.toolAriaLabel')}>
+            {TOOLS.map((opt) => (
               <button
-                key={t.id}
+                key={opt.id}
                 type="button"
                 className="chv-tool"
-                aria-pressed={ed.tool === t.id}
-                onClick={() => setEditor({ tool: t.id })}
+                aria-pressed={ed.tool === opt.id}
+                onClick={() => setEditor({ tool: opt.id })}
               >
-                {phone ? t.short : t.label}
-                <kbd>{t.key}</kbd>
+                {t(phone ? opt.shortKey : opt.labelKey)}
+                <kbd>{opt.key}</kbd>
               </button>
             ))}
           </div>
-          <p className="chv-note">{tool.help}</p>
+          <p className="chv-note">{t(tool.helpKey)}</p>
 
           <div className="chv-ed-current">
             <span className="chv-sw" style={{ background: shown(color) }} />
-            <span>Painting with {shown(color)}</span>
+            <span>
+              {t('characters.paintingWith')} {shown(color)}
+            </span>
             <label className="chv-custom">
-              Custom
+              {t('characters.custom')}
               <input
                 type="color"
                 value={color}
@@ -399,7 +418,7 @@ export function PixelEditor() {
               />
             </label>
           </div>
-          <div className="chv-ed-palette" aria-label="This piece’s colours">
+          <div className="chv-ed-palette" aria-label={t('characters.pieceColoursAriaLabel')}>
             {palette.map((hex) => (
               <button
                 key={hex}
@@ -407,24 +426,21 @@ export function PixelEditor() {
                 className="chv-sw"
                 style={{ background: shown(hex) }}
                 title={shown(hex)}
-                aria-label={`Paint with ${shown(hex)}`}
+                aria-label={`${t('characters.paintWith')} ${shown(hex)}`}
                 aria-pressed={hex === color}
                 onClick={() => setEditor({ color: hex, tool: 'pencil' })}
               />
             ))}
           </div>
-          <p className="chv-note">
-            These are the piece’s own colours. Everything you paint follows the piece’s colour
-            sliders, so recolouring later still works.
-          </p>
+          <p className="chv-note">{t('characters.pieceColoursNote')}</p>
 
           <div className="chv-ed-opts">
             {(
               [
-                ['fade', 'Fade other pieces'],
-                ['front', 'Show this piece in front'],
+                ['fade', 'characters.fadeOtherPieces'],
+                ['front', 'characters.showPieceInFront'],
               ] as const
-            ).map(([key, label]) => (
+            ).map(([key, labelKey]) => (
               <Checkbox
                 key={key}
                 variant="inline"
@@ -432,7 +448,7 @@ export function PixelEditor() {
                 boxClassName="chv-check-box"
                 checked={ed[key]}
                 onChange={() => setEditor({ [key]: !ed[key] })}
-                label={label}
+                label={t(labelKey)}
               />
             ))}
           </div>
@@ -440,33 +456,32 @@ export function PixelEditor() {
           <div className="chv-toolrow">
             <button type="button" className="chv-tool" disabled={!cast.canUndo} onClick={undo}>
               <PixelIcon name="undo" />
-              Undo<kbd>⌘Z</kbd>
+              {t('characters.undo')}
+              <kbd>⌘Z</kbd>
             </button>
             <button type="button" className="chv-tool" disabled={!cast.canRedo} onClick={redo}>
               <PixelIcon name="redo" />
-              Redo<kbd>⇧⌘Z</kbd>
+              {t('characters.redo')}
+              <kbd>⇧⌘Z</kbd>
             </button>
           </div>
           <div className="chv-toolrow">
             <ArmedButton
               className="chv-tool"
-              label={phone ? 'Clear frame' : 'Clear this frame'}
-              confirmLabel={phone ? 'Tap again' : 'Click again to confirm'}
+              label={t(phone ? 'characters.clearFrame' : 'characters.clearFrameFull')}
+              confirmLabel={t(phone ? 'characters.tapAgain' : 'characters.clickAgainToConfirm')}
               disabled={!frameEdited}
               onConfirm={() => studio.edit((p) => clearFrameEdits(p, ed.pix, ed.frame))}
             />
             <ArmedButton
               className="chv-tool"
-              label={phone ? 'Clear piece' : 'Clear all edits to this piece'}
-              confirmLabel={phone ? 'Tap again' : 'Click again to confirm'}
+              label={t(phone ? 'characters.clearPiece' : 'characters.clearPieceFull')}
+              confirmLabel={t(phone ? 'characters.tapAgain' : 'characters.clickAgainToConfirm')}
               disabled={!pieceEdited}
               onConfirm={() => studio.edit((p) => clearPieceEdits(p, ed.pix))}
             />
           </div>
-          <p className="chv-note">
-            Edits apply to this character only and to this one frame. Walking, typing and reading
-            frames are separate, and the left-facing frames reuse the right-facing ones mirrored.
-          </p>
+          <p className="chv-note">{t('characters.editsNote')}</p>
           <ItemTools />
         </div>
       </div>

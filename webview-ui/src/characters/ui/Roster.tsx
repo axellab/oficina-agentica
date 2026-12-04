@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { PixelIcon } from '../../components/ui/PixelIcon.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { castStore } from '../castStore.js';
 import { ArmedButton } from './ArmedButton.js';
 import { type CastActions, useCastActions } from './castActions.js';
@@ -18,32 +19,31 @@ import { ViewButton } from './ViewButton.js';
 const FRONT: SpriteView = { kind: 'frame', facing: 'down', frame: 0 };
 
 /** The roster's actions on the cast, as both rosters list them. */
-const ROSTER_ACTIONS: { label: string; title?: string; run: (a: CastActions) => void }[] = [
-  { label: 'Duplicate', run: (a) => a.duplicate() },
+const ROSTER_ACTIONS: { labelKey: string; titleKey?: string; run: (a: CastActions) => void }[] = [
+  { labelKey: 'characters.duplicate', run: (a) => a.duplicate() },
   {
-    label: 'New random',
-    title: 'Add a new character with random clothes, hair and colours',
+    labelKey: 'characters.newRandom',
+    titleKey: 'characters.newRandomTitle',
     run: (a) => a.addRandom(),
   },
   {
-    label: 'Randomize',
-    title: 'Re-roll the character you are editing',
+    labelKey: 'characters.randomize',
+    titleKey: 'characters.randomizeTitle',
     run: (a) => a.randomizeCurrent(),
   },
   {
-    label: 'Save PNG',
-    title: 'Save the character you are editing as a single sprite sheet',
+    labelKey: 'characters.savePng',
+    titleKey: 'characters.savePngTitle',
     run: (a) => void a.savePng(),
   },
   {
-    label: 'Save config',
-    title:
-      "Save this character's settings (parts, colours, pixel edits) as a .json file you can load back later",
+    labelKey: 'characters.saveConfig',
+    titleKey: 'characters.saveConfigTitle',
     run: (a) => void a.saveConfig(),
   },
   {
-    label: 'Load config',
-    title: 'Add characters from saved .json config files',
+    labelKey: 'characters.loadConfig',
+    titleKey: 'characters.loadConfigTitle',
     run: (a) => a.loadConfigs(),
   },
 ];
@@ -51,13 +51,24 @@ const ROSTER_ACTIONS: { label: string; title?: string; run: (a: CastActions) => 
 /** Undo and Redo, for the desktop header and the phone's More sheet. */
 export function HistoryButtons() {
   const { cast, undo, redo } = useStudio();
+  const { t } = useT();
   return (
     <>
-      <ViewButton title="Undo (⌘Z)" icon="undo" disabled={!cast.canUndo} onClick={undo}>
-        Undo
+      <ViewButton
+        title={`${t('characters.undo')} (⌘Z)`}
+        icon="undo"
+        disabled={!cast.canUndo}
+        onClick={undo}
+      >
+        {t('characters.undo')}
       </ViewButton>
-      <ViewButton title="Redo (⇧⌘Z)" icon="redo" disabled={!cast.canRedo} onClick={redo}>
-        Redo
+      <ViewButton
+        title={`${t('characters.redo')} (⇧⌘Z)`}
+        icon="redo"
+        disabled={!cast.canRedo}
+        onClick={redo}
+      >
+        {t('characters.redo')}
       </ViewButton>
     </>
   );
@@ -65,17 +76,18 @@ export function HistoryButtons() {
 
 export function RosterPane() {
   const { renderer, cast, dpr } = useStudio();
+  const { t } = useT();
   const actions = useCastActions();
   return (
-    <section className="chv-box chv-roster" aria-label="Roster">
-      <h2>Roster</h2>
+    <section className="chv-box chv-roster" aria-label={t('characters.roster')}>
+      <h2>{t('characters.roster')}</h2>
       <div className="chv-rail">
         {cast.profiles.map((p, i) => (
           <div key={i} className="chv-card" aria-current={i === cast.current}>
             <button
               type="button"
               className="chv-card-pick"
-              aria-label={`Edit ${p.name || `character ${i}`}`}
+              aria-label={`${t('characters.edit')} ${p.name || `${t('characters.characterWord')} ${i}`}`}
               onClick={() => castStore.select(i)}
             >
               <SpriteCanvas sheet={renderer.sheet(p)} view={FRONT} scale={2} dpr={dpr} />
@@ -83,8 +95,8 @@ export function RosterPane() {
             </button>
             <input
               value={p.name ?? ''}
-              placeholder="Name"
-              aria-label={`Name for char_${i}`}
+              placeholder={t('characters.name')}
+              aria-label={`${t('characters.nameFor')} char_${i}`}
               onChange={(e) => {
                 const name = e.target.value;
                 castStore.updateAt(i, (draft) => {
@@ -96,7 +108,7 @@ export function RosterPane() {
               <button
                 type="button"
                 className="chv-card-x"
-                aria-label={`Remove char_${i}`}
+                aria-label={`${t('characters.remove')} char_${i}`}
                 onClick={() => actions.remove(i)}
               >
                 <PixelIcon name="close" scale={1} />
@@ -105,21 +117,25 @@ export function RosterPane() {
           </div>
         ))}
         <button type="button" className="chv-card chv-card-add" onClick={actions.add}>
-          + New character
+          {t('characters.newCharacterButton')}
         </button>
       </div>
       <div className="chv-roster-actions">
         {ROSTER_ACTIONS.map((action) => (
-          <ViewButton key={action.label} title={action.title} onClick={() => action.run(actions)}>
-            {action.label}
+          <ViewButton
+            key={action.labelKey}
+            title={action.titleKey ? t(action.titleKey) : undefined}
+            onClick={() => action.run(actions)}
+          >
+            {t(action.labelKey)}
           </ViewButton>
         ))}
         <ViewButton
           className="chv-roster-zip"
-          title="Save every character's sheet and config in one .zip"
+          title={t('characters.saveRosterZipTitle')}
           onClick={() => void actions.saveRoster()}
         >
-          Save roster .zip
+          {t('characters.saveRosterZip')}
         </ViewButton>
       </div>
     </section>
@@ -129,18 +145,23 @@ export function RosterPane() {
 /** The phone's More sheet: the current character's name and every roster action. */
 function MoreSheet({ onClose }: { onClose: () => void }) {
   const { profile, cast } = useStudio();
+  const { t } = useT();
   const actions = useCastActions();
   const run = (action: () => void) => () => {
     onClose();
     action();
   };
   return (
-    <div className="chv-box chv-more" role="dialog" aria-label="Character actions">
+    <div
+      className="chv-box chv-more"
+      role="dialog"
+      aria-label={t('characters.characterActionsAriaLabel')}
+    >
       <label className="chv-more-name">
-        <span>Name</span>
+        <span>{t('characters.name')}</span>
         <input
           value={profile.name ?? ''}
-          placeholder="Name"
+          placeholder={t('characters.name')}
           onChange={(e) => {
             const name = e.target.value;
             castStore.update((draft) => {
@@ -152,19 +173,19 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
       <div className="chv-more-grid">
         <HistoryButtons />
         {ROSTER_ACTIONS.map((action) => (
-          <ViewButton key={action.label} onClick={run(() => action.run(actions))}>
-            {action.label}
+          <ViewButton key={action.labelKey} onClick={run(() => action.run(actions))}>
+            {t(action.labelKey)}
           </ViewButton>
         ))}
         <ArmedButton
           as={ViewButton}
-          label="Remove"
-          confirmLabel="Tap to confirm"
+          label={t('characters.remove')}
+          confirmLabel={t('characters.tapToConfirm')}
           disabled={cast.profiles.length < 2}
           onConfirm={run(() => actions.remove(cast.current))}
         />
         <ViewButton primary onClick={run(() => void actions.saveRoster())}>
-          Save roster .zip
+          {t('characters.saveRosterZip')}
         </ViewButton>
       </div>
     </div>
@@ -173,6 +194,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
 
 export function PhoneDock() {
   const { renderer, cast, dpr, phoneMode, setPhoneMode, editor, closeEditor } = useStudio();
+  const { t } = useT();
   const actions = useCastActions();
   const [moreOpen, setMoreOpen] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
@@ -213,7 +235,7 @@ export function PhoneDock() {
   const editing = phoneMode !== 'wardrobe';
   return (
     <>
-      <nav ref={dock} className="chv-dock" aria-label="Roster">
+      <nav ref={dock} className="chv-dock" aria-label={t('characters.roster')}>
         <div className="chv-dock-rail" ref={rail}>
           {cast.profiles.map((p, i) => (
             <button
@@ -221,7 +243,7 @@ export function PhoneDock() {
               type="button"
               className="chv-mcard"
               aria-current={i === cast.current}
-              aria-label={`Edit ${p.name || `char_${i}`}`}
+              aria-label={`${t('characters.edit')} ${p.name || `char_${i}`}`}
               onClick={() => {
                 if (i === cast.current) return;
                 castStore.select(i);
@@ -237,7 +259,7 @@ export function PhoneDock() {
           <button
             type="button"
             className="chv-dbtn"
-            title="Add a new character"
+            title={t('characters.addNewCharacterTitle')}
             onClick={() => {
               if (editor) closeEditor();
               setPhoneMode('wardrobe');
@@ -245,12 +267,12 @@ export function PhoneDock() {
             }}
           >
             <PixelIcon name="plus" />
-            <span>New</span>
+            <span>{t('characters.new')}</span>
           </button>
           <button
             type="button"
             className="chv-dbtn chv-dbtn-primary"
-            title="Edit this character's sheet frame by frame"
+            title={t('characters.editSheetTitle')}
             onClick={() => {
               setMoreOpen(false);
               if (editor) closeEditor();
@@ -258,17 +280,17 @@ export function PhoneDock() {
             }}
           >
             <PixelIcon name={editing ? 'check' : 'pencil'} />
-            <span>{editing ? 'Done' : 'Edit'}</span>
+            <span>{editing ? t('characters.done') : t('characters.edit')}</span>
           </button>
           <button
             type="button"
             className="chv-dbtn chv-dock-more"
             aria-expanded={moreOpen}
-            title="More actions"
+            title={t('characters.moreActionsTitle')}
             onClick={() => setMoreOpen((open) => !open)}
           >
             <PixelIcon name="more" />
-            <span>More</span>
+            <span>{t('characters.more')}</span>
           </button>
         </div>
       </nav>

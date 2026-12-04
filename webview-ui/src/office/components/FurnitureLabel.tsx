@@ -1,11 +1,20 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { FURNITURE_LABELS_ES } from '../../../../core/src/furniture/furnitureLabelsEs.js';
+import type { Locale } from '../../../../core/src/i18n/locale.js';
 import { Button } from '../../components/ui/Button.js';
 import { PixelIcon } from '../../components/ui/PixelIcon.js';
 import { FURNITURE_LABEL_GAP_PX, FURNITURE_LABEL_Z_INDEX } from '../../constants.js';
 import { useFrameTick } from '../../hooks/useFrameTick.js';
+import { useT } from '../../i18n/I18nContext.js';
 import type { OfficeState } from '../engine/officeState.js';
 import { overlayProjection } from '../projection.js';
+
+/** `text`, as its Spanish translation (core's furnitureLabelsEs.ts) under
+ *  `locale`, or unchanged — in English, or when the map has none for it. */
+function localized(text: string, locale: Locale): string {
+  return locale === 'es' ? (FURNITURE_LABELS_ES[text] ?? text) : text;
+}
 
 interface FurnitureLabelProps {
   officeState: OfficeState;
@@ -43,6 +52,7 @@ export function FurnitureLabel({
   onCloseShell,
 }: FurnitureLabelProps) {
   const { pieces } = officeState;
+  const { t, locale } = useT();
   const hoveredUid = useSyncExternalStore(pieces.subscribeHover, () => pieces.hoveredUid);
   // Every frame while a label may show: the in-use pieces reach the office outside
   // React, so under Always Show Labels the tick is also what notices them.
@@ -71,6 +81,8 @@ export function FurnitureLabel({
     <>
       {shown.map((piece) => {
         const { name, line } = piece.view.label!;
+        const localizedName = localized(name, locale);
+        const localizedLine = line === null ? null : localized(line, locale);
         // A piece with a live shell gets the × an agent's label has. The label then
         // takes the pointer (and reaches down to the piece, so the mouse can cross
         // to it without leaving the piece); a plain label lets everything through.
@@ -108,19 +120,19 @@ export function FurnitureLabel({
               <div className="flex flex-col overflow-hidden">
                 {/* What the piece is doing says enough: its name shows only
                     where no line holds (a label that declares none). */}
-                {line !== null ? (
+                {localizedLine !== null ? (
                   <span
                     data-testid="furniture-label-line"
                     className="text-2xs leading-none overflow-hidden text-ellipsis block"
                   >
-                    {line}
+                    {localizedLine}
                   </span>
                 ) : (
                   <span
                     data-testid="furniture-label-name"
                     className="text-2xs leading-none overflow-hidden text-ellipsis block"
                   >
-                    {name}
+                    {localizedName}
                   </span>
                 )}
               </div>
@@ -133,7 +145,7 @@ export function FurnitureLabel({
                     e.stopPropagation();
                     onCloseShell?.(shell.id);
                   }}
-                  title="Close shell"
+                  title={t('office.closeShell')}
                   className="ml-2 shrink-0"
                 >
                   <PixelIcon name="close" className="translate-y-3" />

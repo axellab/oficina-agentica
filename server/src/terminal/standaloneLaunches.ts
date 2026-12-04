@@ -20,6 +20,7 @@ import {
   type HostDirectoryEntry,
   listDirectories,
 } from '../directories.js';
+import { getLocale } from '../i18n.js';
 import type { AgentLaunch, AgentLaunchOutcome } from '../mcp/officeOperations.js';
 import { recordCharacterUse } from '../recentCharacters.js';
 import { prepareWorktreeLaunch, retireUnlaunched } from '../worktreeLaunch.js';
@@ -131,16 +132,18 @@ export async function launchIntoDirectory(
     return id === null ? { ok: false, reason: couldNotStart(ptyManager) } : { ok: true, id };
   }
   const rejectedAt = directoryPath ?? process.cwd();
+  const locale = getLocale(store.getAdapter());
   const prepared = await prepareWorktreeLaunch({
     directoryPath: rejectedAt,
     directory,
     terminalUnavailable: terminalUnavailableReason(ptyManager),
     ...request.worktree,
+    locale,
   });
   if (!prepared.ok) return { ok: false, reason: prepared.reason, rejectedAt };
   const id = launch(prepared.where);
   if (id === null) {
-    return { ok: false, reason: retireUnlaunched(store, prepared.where), rejectedAt };
+    return { ok: false, reason: retireUnlaunched(store, prepared.where, locale), rejectedAt };
   }
   return { ok: true, id };
 }
@@ -243,7 +246,11 @@ async function resolveWorktreeFrom(
 ): Promise<{ ok: true; branch: WorktreeBranch } | { ok: false; reason: string }> {
   const directory = directoryAt(directoryPath, deps.hostDirectories);
   if (!directory) return { ok: false, reason: `${directoryPath} is not a Directory.` };
-  const options = await worktreeOptionsFor(directory);
+  const options = await worktreeOptionsFor(
+    directory,
+    undefined,
+    getLocale(deps.store.getAdapter()),
+  );
   if (!options.ok) return options;
   const branches = options.message.branches;
   const originName = from.startsWith('origin/') ? from.slice('origin/'.length) : undefined;

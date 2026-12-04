@@ -8,6 +8,7 @@
 
 import { areaDirectories, pieceArea } from '../../core/src/furniture/piecePlaces.js';
 import { opensPanel } from '../../core/src/furniture/pieceRules.js';
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { FurnitureCatalog, OfficeLayout } from '../../core/src/layout/index.js';
 import { catalogEntry } from '../../core/src/layout/index.js';
 
@@ -41,12 +42,28 @@ export function pcShellPiece(input: {
   /** Directory name → the Area labels it is mapped to (config `areaMappings`). */
   areaMappings: Readonly<Record<string, readonly string[]>>;
   directories: readonly PlaceDirectory[];
+  locale?: Locale;
 }): PcShellPiece {
   const { layout, catalog, uid } = input;
+  const locale = input.locale ?? 'en';
   const piece = layout?.furniture.find((f) => f.uid === uid);
-  if (!layout || !catalog || !piece) return { ok: false, reason: `No piece ${uid} in the layout.` };
+  if (!layout || !catalog || !piece) {
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `No hay ninguna pieza ${uid} en el layout.`
+          : `No piece ${uid} in the layout.`,
+    };
+  }
   if (!opensPanel(catalogEntry(catalog, piece.type)?.interactive, 'terminal')) {
-    return { ok: false, reason: `Piece ${uid} opens no terminal.` };
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `La pieza ${uid} no abre una terminal.`
+          : `Piece ${uid} opens no terminal.`,
+    };
   }
   // core's piecePlaces: the office's Directory selector reads the same.
   const area = pieceArea(layout, catalog, piece);
@@ -61,12 +78,19 @@ export function pcShellPiece(input: {
 export function shellDirectory(
   directories: readonly PlaceDirectory[],
   named?: string,
+  locale: Locale = 'en',
 ): { ok: true; directory: PlaceDirectory | null } | { ok: false; reason: string } {
   if (named !== undefined) {
     const directory = directories.find((d) => d.name === named);
     return directory
       ? { ok: true, directory }
-      : { ok: false, reason: `"${named}" is not a Directory of this PC's Area.` };
+      : {
+          ok: false,
+          reason:
+            locale === 'es'
+              ? `"${named}" no es un Directorio del Área de esta PC.`
+              : `"${named}" is not a Directory of this PC's Area.`,
+        };
   }
   return { ok: true, directory: soleDirectory(directories) };
 }

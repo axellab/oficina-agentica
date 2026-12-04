@@ -1,3 +1,5 @@
+import type { Locale } from '../../core/src/i18n/locale.js';
+
 // ── JSONL File Watching ─────────────────────────────────────
 export const JSONL_POLL_INTERVAL_MS = 1000;
 /** Polls (1 s each) of a launch's missing transcript before a terminal /resume is looked for. */
@@ -220,8 +222,11 @@ export const TERMINAL_DISABLED_BY_FLAG_REASON = 'Terminal disabled with --no-ter
  *  or a Host outside the allowlist): the PTY may work, but this connection may
  *  not open one. Launching an agent starts a shell as the operator, so it is
  *  gated exactly like the hooks toggle (wsAuth.standaloneHandshakeVerdict). */
-export const TERMINAL_REQUIRES_TOKEN_REASON =
-  'Open the URL the CLI printed (with its ?token=), at localhost or a name passed with --allowed-host, to launch agents from this browser.';
+export function terminalRequiresTokenReason(locale: Locale = 'en'): string {
+  return locale === 'es'
+    ? 'Abrí la URL que imprimió la CLI (con su ?token=), en localhost o un nombre pasado con --allowed-host, para lanzar agentes desde este navegador.'
+    : 'Open the URL the CLI printed (with its ?token=), at localhost or a name passed with --allowed-host, to launch agents from this browser.';
+}
 /** How long the "is a command running in this PC shell?" probe (`ps`) may take
  *  before the × asks anyway: a probe that can't answer must not kill a build. */
 export const PC_SHELL_PROBE_TIMEOUT_MS = 2_000;
@@ -232,8 +237,11 @@ export const PC_SHELL_NO_TERMINAL_REASON = 'This office runs no terminals, so a 
 /** directoryRejected reason when the shared config write behind a Directory
  *  save or delete failed. The detail (permissions, disk full, ...) is on the
  *  host's console, where writeConfig logged it. */
-export const DIRECTORY_WRITE_FAILED_REASON =
-  "Couldn't save the change: writing ~/.pixel-agents/config.json failed (see the host's log).";
+export function directoryWriteFailedReason(locale: Locale = 'en'): string {
+  return locale === 'es'
+    ? 'No se pudo guardar el cambio: falló la escritura de ~/.pixel-agents/config.json (revisá el registro del host).'
+    : "Couldn't save the change: writing ~/.pixel-agents/config.json failed (see the host's log).";
+}
 /** Standalone persists its server token here (mode 0600, beside server.json) so
  *  the tokened URL a browser bookmarked keeps working across restarts. The
  *  embedded (VS Code) server still mints a fresh token per process. */

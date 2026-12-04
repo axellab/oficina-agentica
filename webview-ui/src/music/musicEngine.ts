@@ -6,6 +6,7 @@
  * One instance for the whole webview (`officeRadio`); the player UI
  * subscribes to it. Settings (volume, mood) are remembered per browser.
  */
+import { DEFAULT_LOCALE, type Locale } from '../../../core/src/i18n/locale.js';
 import {
   MUSIC_DEFAULT_VOLUME,
   MUSIC_LOOKAHEAD_HIDDEN_SEC,
@@ -105,6 +106,8 @@ class OfficeRadio {
   private stored = loadStored();
   private snapshot: RadioState;
   private uiTimer: ReturnType<typeof setInterval> | null = null;
+  /** The language new tune names are generated in (the Settings toggle). */
+  private locale: Locale = DEFAULT_LOCALE;
 
   constructor() {
     this.current = this.makeNext(null);
@@ -150,9 +153,14 @@ class OfficeRadio {
   playCode(code: string): boolean {
     const parsed = parseSongCode(code);
     if (!parsed) return false;
-    this.switchTo(makeSong(parsed.seed, parsed.moodKey, null, parsed.root));
+    this.switchTo(makeSong(parsed.seed, parsed.moodKey, null, parsed.root, this.locale));
     if (!this.playing) void this.toggle();
     return true;
+  }
+
+  /** The Settings language toggle: only affects tune names made from here on. */
+  setLocale(locale: Locale): void {
+    this.locale = locale;
   }
 
   /** Hides or shows the player. Hiding pauses the music: with the player
@@ -411,9 +419,9 @@ class OfficeRadio {
       new Date().getHours(),
     );
     // Reroll a name heard lately (the music would differ, the title wouldn't).
-    let song = makeSong(newSeed(), mood, after?.root ?? null);
+    let song = makeSong(newSeed(), mood, after?.root ?? null, undefined, this.locale);
     for (let i = 0; i < MUSIC_NAME_REROLLS && this.recentNames.includes(song.name); i++) {
-      song = makeSong(newSeed(), mood, after?.root ?? null);
+      song = makeSong(newSeed(), mood, after?.root ?? null, undefined, this.locale);
     }
     this.recentNames = [...this.recentNames, song.name].slice(-MUSIC_RECENT_NAMES);
     return song;

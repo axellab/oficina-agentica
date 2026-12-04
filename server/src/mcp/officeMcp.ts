@@ -26,6 +26,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { z } from 'zod';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { OfficeMcpConsentRequest, OfficeMcpStatus } from '../../../core/src/messages.js';
 import type { HookProvider } from '../../../core/src/provider.js';
 import type { AgentStateStore } from '../agentStateStore.js';
@@ -70,6 +71,11 @@ export interface OfficeMcpOptions {
   /** Defaults to every tool in ./tools/. Only those whose `uses` the office
    *  supplies are offered. */
   tools?: readonly OfficeTool[];
+  /** The office's current language for this consent copy, read fresh on
+   *  every call (the user's language setting can change mid-session): this is
+   *  real consent text, so it is a required dependency rather than a default
+   *  a caller could forget to wire up. */
+  locale(): Locale;
 }
 
 /** The tools a surface's office can serve: each one's capabilities all supplied. */
@@ -89,6 +95,7 @@ export class OfficeMcp implements AgentMcpAccess {
   private readonly office: OfficeOperations;
   private readonly provider: Pick<HookProvider, 'mcpConfigFile' | 'skills'>;
   private readonly tools: readonly OfficeTool[];
+  private readonly locale: () => Locale;
   private readonly agentOfToken = new Map<string, number>();
   private readonly grants = new Map<number, Grant>();
   /** This server's own folder of config files: `<pid>-<random>`, so another
@@ -101,6 +108,7 @@ export class OfficeMcp implements AgentMcpAccess {
     this.office = options.office;
     this.provider = options.provider;
     this.tools = toolsFor(options.office, options.tools ?? OFFICE_TOOLS);
+    this.locale = options.locale;
     const root = path.join(os.homedir(), PIXEL_AGENTS_DIR, OFFICE_MCP_CONFIG_DIR);
     pruneDeadServerDirs(root);
     this.configDir = path.join(root, `${process.pid}-${crypto.randomBytes(4).toString('hex')}`);
@@ -201,12 +209,13 @@ export class OfficeMcp implements AgentMcpAccess {
 
   /** The settings as recorded, for privileged offices. */
   statusMessage(): OfficeMcpStatus {
+    const locale = this.locale();
     return {
       type: 'officeMcpStatus',
       consent: getOfficeMcpConsent(),
       readOnly: getOfficeMcpReadOnly(),
-      headline: OFFICE_MCP_HEADLINE,
-      disclosure: OFFICE_MCP_DISCLOSURE,
+      headline: OFFICE_MCP_HEADLINE(locale),
+      disclosure: OFFICE_MCP_DISCLOSURE(locale),
     };
   }
 
@@ -219,11 +228,12 @@ export class OfficeMcp implements AgentMcpAccess {
 
   /** The same ask whatever was answered: Settings → Replay the Intro. */
   replayedConsentRequest(): OfficeMcpConsentRequest {
+    const locale = this.locale();
     return {
       type: 'officeMcpConsentRequest',
-      headline: OFFICE_MCP_HEADLINE,
-      summary: OFFICE_MCP_SUMMARY,
-      disclosure: OFFICE_MCP_DISCLOSURE,
+      headline: OFFICE_MCP_HEADLINE(locale),
+      summary: OFFICE_MCP_SUMMARY(locale),
+      disclosure: OFFICE_MCP_DISCLOSURE(locale),
     };
   }
 

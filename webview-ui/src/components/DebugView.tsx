@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { useT } from '../i18n/I18nContext.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import type { ToolActivity } from '../office/types.js';
 import { transport } from '../transport/index.js';
@@ -70,6 +71,7 @@ export function DebugView({
   officeState,
   onSelectAgent,
 }: DebugViewProps) {
+  const { t } = useT();
   const [diagnostics, setDiagnostics] = useState<Record<number, AgentDiagnostics>>({});
 
   // Request diagnostics from extension periodically
@@ -124,7 +126,7 @@ export function DebugView({
               transport.send({ type: 'closeAgent', id });
             }}
             className={`opacity-70 ${isSelected ? 'text-white' : ''}`}
-            title="Close agent"
+            title={t('office.closeAgent')}
           >
             <PixelIcon name="close" />
           </Button>

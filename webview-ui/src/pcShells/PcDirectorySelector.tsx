@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button.js';
 import { PC_DIRECTORY_SELECTOR_GAP_PX, PC_DIRECTORY_SELECTOR_Z_INDEX } from '../constants.js';
 import { useDismiss } from '../hooks/useDismiss.js';
 import { useFrameTick } from '../hooks/useFrameTick.js';
+import { useT } from '../i18n/I18nContext.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { overlayProjection } from '../office/projection.js';
 
@@ -40,6 +41,7 @@ export function PcDirectorySelector({
   onChoose,
   onClose,
 }: PcDirectorySelectorProps) {
+  const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(true, ref, onClose);
   useFrameTick();
@@ -64,7 +66,7 @@ export function PcDirectorySelector({
     <div
       ref={ref}
       role="menu"
-      aria-label="Open the shell in"
+      aria-label={t('pcShells.openShellInAriaLabel')}
       data-testid="pc-directory-selector"
       data-piece-uid={choice.uid}
       className="absolute flex flex-col gap-2 p-4 pixel-panel -translate-x-1/2 -translate-y-full pointer-events-auto"
@@ -75,7 +77,7 @@ export function PcDirectorySelector({
       }}
     >
       <span className="text-2xs leading-none px-4 text-text-muted whitespace-nowrap">
-        Open shell in
+        {t('pcShells.openShellIn')}
       </span>
       {choice.places.map((name) => (
         <Button

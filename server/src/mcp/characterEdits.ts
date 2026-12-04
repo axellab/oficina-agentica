@@ -41,6 +41,7 @@
 
 import { characterIdOf, type CharacterProfile } from '../../../core/src/characterProfiles.js';
 import type { CharacterRenderer } from '../../../core/src/characters/renderer.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { AgentCharacterEditStatus } from '../../../core/src/messages.js';
 import { CHARACTER_SUMMARY_NAMES, CHARACTER_UNDO_DEPTH } from '../constants.js';
 import { canonicalJson } from './canonicalJson.js';
@@ -67,6 +68,8 @@ export interface CharacterEditsDeps {
   /** The Directories (their defaults) and the roster's recency changed: re-send them. Called
    *  after the edit's own Directory writes; `commitProfiles` re-sends what its save renumbered. */
   characterRefsChanged(): void;
+  /** The office's current UI language, for the status line's summary. */
+  locale?(): Locale;
   /** How the office names an agent ("Undo <name>'s edit"): agentLabel.ts. */
   agentName(agentId: number): string;
   /** Send a message to every open office. */
@@ -308,7 +311,7 @@ export function createCharacterEdits(deps: CharacterEditsDeps): CharacterEdits {
       history.push({
         agentId,
         agentName: deps.agentName(agentId),
-        summary: editSummary(result, before, after),
+        summary: editSummary(result, before, after, deps.locale?.() ?? 'en'),
         roster: { before, after },
         directories: defaultsChanges(defaultsBefore, defaultsByPath()),
       });
@@ -401,7 +404,9 @@ function editSummary(
   },
   before: CharacterProfile[],
   after: CharacterProfile[],
+  locale: Locale = 'en',
 ): string {
+  const es = locale === 'es';
   const nameIn = (list: CharacterProfile[], id: string) => {
     const index = list.findIndex((p, i) => characterIdOf(p, i) === id);
     return (index >= 0 && list[index].name) || id;
@@ -415,7 +420,7 @@ function editSummary(
   const listed = (names: string[]) => {
     const shown = names.slice(0, CHARACTER_SUMMARY_NAMES);
     const more = names.length - shown.length;
-    return `${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+    return `${shown.join(', ')}${more > 0 ? (es ? ` y ${more} más` : ` and ${more} more`) : ''}`;
   };
   const named = (verb: string, names: string[]) =>
     names.length ? [`${verb} ${listed(names)}`] : [];
@@ -423,19 +428,23 @@ function editSummary(
     names.length === 0
       ? []
       : names.length === 1
-        ? [`changed ${names[0]}'s defaults`]
-        : [`changed the defaults of ${listed(names)}`];
+        ? [es ? `cambió los valores por defecto de ${names[0]}` : `changed ${names[0]}'s defaults`]
+        : [
+            es
+              ? `cambió los valores por defecto de ${listed(names)}`
+              : `changed the defaults of ${listed(names)}`,
+          ];
   return [
     ...named(
-      'created',
+      es ? 'creó a' : 'created',
       created.map((id) => nameIn(after, id)),
     ),
     ...named(
-      'changed',
+      es ? 'cambió a' : 'changed',
       updated.map((id) => nameIn(after, id)),
     ),
     ...named(
-      'deleted',
+      es ? 'eliminó a' : 'deleted',
       deleted.map((id) => nameIn(before, id)),
     ),
     ...directoriesPart([...new Set(result.directoryWrites.map((d) => d.name))]),

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHAR_FRAME_W } from '../../../core/src/assets/constants.js';
 import { newProfile } from '../../../core/src/characters/profiles.js';
 import { isOpaque, SHEET_W } from '../../../core/src/characters/sheet.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import { useCast } from '../characters/castStore.js';
 import { characterLabel } from '../characters/profiles.js';
 import {
@@ -18,9 +19,16 @@ import {
   MUGSHOT_CROP_TOP_ROW,
 } from '../constants.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
+import { useT } from '../i18n/I18nContext.js';
 import { getLoadedCharacterCount } from '../office/sprites/spriteData.js';
 import { CharacterMugShot } from './CharacterMugShot.js';
 import { directoryStrip } from './directoryStrip.js';
+
+function showAllAriaLabel(count: number, directoryName: string, locale: Locale): string {
+  return locale === 'es'
+    ? `Mostrar los ${count} personajes de ${directoryName}`
+    : `Show all ${count} characters of ${directoryName}`;
+}
 
 interface DirectoryCharacterStripProps {
   directory: Directory;
@@ -39,6 +47,7 @@ interface DirectoryCharacterStripProps {
  * defaults.
  */
 export function DirectoryCharacterStrip({ directory, onPick }: DirectoryCharacterStripProps) {
+  const { t, locale } = useT();
   const [expanded, setExpanded] = useState(false);
   // Subscribed so a character added or deleted re-renders (and re-reads the count).
   const cast = useCast();
@@ -77,8 +86,8 @@ export function DirectoryCharacterStrip({ directory, onPick }: DirectoryCharacte
               e.stopPropagation();
               onPick(palette);
             }}
-            aria-label={`Launch as ${label} in ${directory.name}`}
-            title={`Launch as ${label}`}
+            aria-label={`${t('components.launchAs')} ${label} ${t('components.inWord')} ${directory.name}`}
+            title={`${t('components.launchAs')} ${label}`}
             className="flex p-0 bg-transparent border-none rounded-none cursor-pointer hover:-translate-y-1 focus-visible:-translate-y-1"
           >
             <CharacterMugShot palette={palette} repeat={0} zoom={1} />
@@ -93,8 +102,8 @@ export function DirectoryCharacterStrip({ directory, onPick }: DirectoryCharacte
             e.stopPropagation();
             setExpanded(true);
           }}
-          aria-label={`Show all ${all.length} characters of ${directory.name}`}
-          title="Show all"
+          aria-label={showAllAriaLabel(all.length, directory.name, locale)}
+          title={t('components.showAll')}
           className="flex p-0 bg-transparent border-none rounded-none cursor-pointer hover:-translate-y-1 focus-visible:-translate-y-1"
         >
           <SilhouetteMugShot />

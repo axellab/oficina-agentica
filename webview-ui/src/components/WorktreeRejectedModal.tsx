@@ -1,4 +1,5 @@
 import type { WorktreeRejection } from '../hooks/useExtensionMessages.js';
+import { useT } from '../i18n/I18nContext.js';
 import { Button } from './ui/Button.js';
 import { Modal } from './ui/Modal.js';
 
@@ -15,16 +16,17 @@ export function WorktreeRejectedModal({
   rejection: WorktreeRejection | null;
   onClose: () => void;
 }) {
+  const { t } = useT();
   return (
-    <Modal isOpen={rejection !== null} onClose={onClose} title="Couldn't create the worktree">
+    <Modal isOpen={rejection !== null} onClose={onClose} title={t('worktreeRejected.title')}>
       <div data-testid="worktree-rejected" className="flex flex-col gap-8 px-10 py-4 max-w-md">
         <p role="alert" className="text-sm m-0 break-words">
           {rejection?.reason}
         </p>
-        <p className="text-xs text-text-muted m-0">No agent was launched.</p>
+        <p className="text-xs text-text-muted m-0">{t('worktreeRejected.noAgentLaunched')}</p>
         <div className="flex justify-end">
           <Button variant="accent" size="sm" onClick={onClose}>
-            OK
+            {t('worktreeRejected.ok')}
           </Button>
         </div>
       </div>
