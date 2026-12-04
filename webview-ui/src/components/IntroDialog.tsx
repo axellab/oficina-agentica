@@ -24,6 +24,7 @@ import {
   INTRO_SPEAKER_MUG_ZOOM,
 } from '../constants.js';
 import type { ConsentChoice } from '../hooks/introTourState.js';
+import { useT } from '../i18n/I18nContext.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { useCliSignIn } from '../signIn/useCliSignIn.js';
 import { TutorialAsk } from '../tutorial/TutorialAsk.js';
@@ -102,10 +103,10 @@ interface IntroDialogProps {
 type StepId = 'welcome' | 'claudeCode' | 'signIn' | 'choices' | 'closing' | 'tutorial';
 
 /** Each box's name in the choices step (the server writes the line and the terms). */
-const CHOICE_LABELS: Record<IntroChoiceId, string> = {
-  usage: 'Usage bars',
-  hooks: 'Live updates',
-  mcp: 'Agents that use the office',
+const CHOICE_LABEL_KEYS: Record<IntroChoiceId, string> = {
+  usage: 'intro.usageBarsChoice',
+  hooks: 'intro.liveUpdates',
+  mcp: 'intro.agentsUseOffice',
 };
 
 /**
@@ -171,6 +172,7 @@ export function IntroDialog({
   tutorial,
   replay,
 }: IntroDialogProps) {
+  const { t } = useT();
   const stackRef = useRef<HTMLDivElement>(null);
   // The foot of the dialog box, where a step's inline options are drawn.
   const [optionsSlot, setOptionsSlot] = useState<HTMLDivElement | null>(null);
@@ -267,7 +269,7 @@ export function IntroDialog({
     ...(mcpAsk
       ? [{ id: 'mcp' as const, summary: mcpAsk.summary, disclosure: mcpAsk.disclosure }]
       : []),
-  ].map((o) => ({ ...o, label: CHOICE_LABELS[o.id] }));
+  ].map((o) => ({ ...o, label: t(CHOICE_LABEL_KEYS[o.id]) }));
   const [choices, setChoices] = useState<Record<IntroChoiceId, boolean>>(
     replay ?? { usage: false, hooks: false, mcp: false },
   );
@@ -399,37 +401,32 @@ export function IntroDialog({
   const asking = step === 'closing' && invited && offerTutorial && !!tutorial.status;
 
   const titles: Record<StepId, string> = {
-    welcome: 'Welcome to Pixel Agents!',
-    claudeCode: 'First, get Claude Code',
-    signIn: 'Sign in to Claude Code',
-    choices: 'Pick what to turn on',
-    closing: installFailed ? "Hooks couldn't be installed" : "You're all set!",
+    welcome: t('intro.titleWelcome'),
+    claudeCode: t('intro.titleClaudeCode'),
+    signIn: t('intro.titleSignIn'),
+    choices: t('intro.titleChoices'),
+    closing: installFailed ? t('intro.titleHooksFailed') : t('intro.titleAllSet'),
     tutorial: tutorial.status?.headline ?? '',
   };
   // The greeter's lines for the step, each cut to the box below.
   const lines: readonly string[] = farewell
-    ? ['Enjoy your new office!']
+    ? [t('intro.enjoyOffice')]
     : step === 'welcome'
       ? [
-          `Hi, I'm ${greeterName}. Welcome to Pixel Agents!`,
-          'In this office, your AI agents become tiny pixel characters.',
-          "They type at their desks while they work, wander off when they're done, and speak up when they need you.",
+          `${t('intro.hiImPrefix')} ${greeterName}. ${t('intro.titleWelcome')}`,
+          t('intro.welcomeIntro1'),
+          t('intro.welcomeIntro2'),
         ]
       : step === 'claudeCode'
-        ? [
-            "We currently only support Claude Code, and I couldn't find it installed on this computer. Install it with this command, then press Continue.",
-          ]
+        ? [t('intro.claudeCodeInstruction')]
         : step === 'choices'
-          ? ['Pick what to turn on. You can change any of these later in Settings.']
+          ? [t('intro.choicesIntro')]
           : step === 'closing' && !asking
             ? [
                 ...(installFailed
-                  ? [
-                      "I'm sorry, for some reason hooks couldn't be installed.",
-                      'The office will watch your sessions the slower way instead. Everything still works, and you can retry any time from Settings!',
-                    ]
-                  : ["You're all set!"]),
-                'Questions, ideas, or pixel art to show off? Come hang out in our Discord.',
+                  ? [t('intro.hooksFailedSorry'), t('intro.hooksFailedFallback')]
+                  : [t('intro.titleAllSet')]),
+                t('intro.discordInvite'),
               ]
             : spoken;
 
@@ -600,7 +597,7 @@ export function IntroDialog({
                         {CLAUDE_CODE_INSTALL_COMMAND}
                       </div>
                       <p className="text-sm m-0">
-                        For more info, visit{' '}
+                        {t('intro.forMoreInfoVisit')}{' '}
                         <a
                           href={CLAUDE_CODE_URL}
                           target="_blank"
@@ -618,7 +615,7 @@ export function IntroDialog({
                         disabled={awaitingSignIn}
                         onClick={leaveInstallStep}
                       >
-                        Continue
+                        {t('intro.continue')}
                       </IntroOption>
                     </IntroOptions>
                   </>
@@ -667,11 +664,11 @@ export function IntroDialog({
                               setInvited(true);
                             }}
                           >
-                            Continue
+                            {t('intro.continue')}
                           </IntroOption>
                         ) : (
                           <IntroOption kind="primary" forward onClick={() => setFarewell(true)}>
-                            Let&apos;s Go
+                            {t('intro.letsGo')}
                           </IntroOption>
                         )}
                       </IntroOptions>
@@ -734,7 +731,7 @@ export function IntroDialog({
                 back();
               }}
             >
-              Back
+              {t('intro.back')}
             </Button>
           ) : (
             <span />
@@ -749,7 +746,7 @@ export function IntroDialog({
         {canAdvance && (
           <button
             type="button"
-            aria-label="Next"
+            aria-label={t('intro.next')}
             className={`intro-dialog-next ${typing ? 'is-typing' : ''}`}
             onClick={(e) => {
               e.stopPropagation();

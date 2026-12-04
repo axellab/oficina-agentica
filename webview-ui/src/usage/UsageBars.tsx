@@ -9,6 +9,7 @@ import {
   USAGE_BAR_WIDTH_PX,
   USAGE_BARS_LEFT_PX,
 } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import { PixelHeart } from './PixelHeart.js';
 import {
   freshnessLabel,
@@ -36,8 +37,8 @@ const FILL: Record<BarId, Record<UsageBarView['level'], string>> = {
     unknown: 'transparent',
   },
 };
-/** Each bar's name, before its reset time on hover. */
-const BAR_NAME: Record<BarId, string> = { weekly: 'Weekly', fiveHour: '5-hour' };
+/** Each bar's name key (its translation), before its reset time on hover. */
+const BAR_NAME_KEY: Record<BarId, string> = { weekly: 'usage.weekly', fiveHour: 'usage.fiveHour' };
 
 interface UsageBarsProps {
   /** The last usageLimits for the provider; undefined until the server sends it. */
@@ -60,8 +61,13 @@ function useNow(intervalMs: number): number {
 
 /** A bar's name and when it resets: "Weekly · resets in 3d 11h". */
 function ResetLabel({ id, view }: { id: BarId; view: UsageBarView }) {
+  const { t } = useT();
   return (
-    <PixelText text={`${BAR_NAME[id]} · ${view.reset}`} shadow className="text-2xs text-text" />
+    <PixelText
+      text={`${t(BAR_NAME_KEY[id])} · ${view.reset}`}
+      shadow
+      className="text-2xs text-text"
+    />
   );
 }
 
@@ -98,6 +104,7 @@ function BarRow({ id, view, showReset }: { id: BarId; view: UsageBarView; showRe
  * with the reset times below the bars, where the narrow screen has room.
  */
 export function UsageBars({ limits, providerName, mobile }: UsageBarsProps) {
+  const { t, locale } = useT();
   const now = useNow(USAGE_BAR_TICK_MS);
   const [active, setActive] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -113,7 +120,7 @@ export function UsageBars({ limits, providerName, mobile }: UsageBarsProps) {
   // One bar per window the plan reports (usageBarView's shownUsageBars).
   const bars = shownUsageBars(limits).map((id) => ({
     id,
-    view: usageBarView(id === 'weekly' ? limits?.sevenDay : limits?.fiveHour, now),
+    view: usageBarView(id === 'weekly' ? limits?.sevenDay : limits?.fiveHour, now, locale),
   }));
   // Reset times: right of each bar on a desktop, below the bars on a phone.
   const showResetBeside = active && !mobile;
@@ -126,9 +133,12 @@ export function UsageBars({ limits, providerName, mobile }: UsageBarsProps) {
       data-testid="usage-bars"
       className={`absolute z-10 flex items-center gap-8 cursor-default ${mobile ? 'mobile-safe-top' : 'top-8'}`}
       style={{ left: USAGE_BARS_LEFT_PX }}
-      title={freshnessLabel(limits?.updatedAt, now, providerName)}
-      aria-label={`${providerName} usage. ${bars
-        .map(({ id, view }) => `${BAR_NAME[id]}: ${view.percent} left, ${view.reset}.`)
+      title={freshnessLabel(limits?.updatedAt, now, providerName, locale)}
+      aria-label={`${providerName} ${t('usage.usageWord')}. ${bars
+        .map(
+          ({ id, view }) =>
+            `${t(BAR_NAME_KEY[id])}: ${view.percent} ${t('usage.left')}, ${view.reset}.`,
+        )
         .join(' ')}`}
       // A phone's tap also fires the emulated mouseenter, which would cancel
       // the click's toggle, so there only the tap counts.

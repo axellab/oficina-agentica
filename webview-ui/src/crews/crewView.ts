@@ -3,6 +3,7 @@
  * launched by each other, and one line per thing they did to each other.
  */
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { Crew, CrewEvent, CrewMember } from '../../../core/src/messages.js';
 
 /** One agent of a Crew, and how many launches away from its start it is. */
@@ -50,35 +51,43 @@ export function crewRows(crew: Crew): CrewRow[] {
  * `crew` goes by its label alone (the list above the events says its Role);
  * one that left keeps the name the server gave it at the time.
  */
-export function crewEventLine(event: CrewEvent, crew?: Crew): string {
+export function crewEventLine(event: CrewEvent, crew?: Crew, locale: Locale = 'en'): string {
   const nameOf = (agentId: number, said: string | undefined): string =>
-    crew?.members.find((member) => member.agentId === agentId)?.label ?? said ?? `agent ${agentId}`;
+    crew?.members.find((member) => member.agentId === agentId)?.label ??
+    said ??
+    (locale === 'es' ? `agente ${agentId}` : `agent ${agentId}`);
   const from = nameOf(event.fromId, event.from);
   const to = event.toIds.map((agentId, index) => nameOf(agentId, event.to[index])).join(', ');
   switch (event.kind) {
     case 'launched':
-      return `${from} launched ${to}`;
+      return locale === 'es' ? `${from} lanzó a ${to}` : `${from} launched ${to}`;
     case 'closed':
-      return `${from} closed ${to}`;
+      return locale === 'es' ? `${from} cerró a ${to}` : `${from} closed ${to}`;
     case 'messaged':
-      return `${from} to ${to}`;
+      return locale === 'es' ? `${from} a ${to}` : `${from} to ${to}`;
     default:
       return `${from}, ${to}`;
   }
 }
 
 /** A member's line in a tooltip: its Role, and who launched it. */
-export function crewMemberTitle(crew: Crew, member: CrewMember): string {
+export function crewMemberTitle(crew: Crew, member: CrewMember, locale: Locale = 'en'): string {
   const launcher =
     member.launchedBy === undefined
       ? undefined
       : crew.members.find((candidate) => candidate.agentId === member.launchedBy);
+  const agentFallback = (agentId: number) =>
+    locale === 'es' ? `agente ${agentId}` : `agent ${agentId}`;
   return [
-    `Agent ${member.agentId}`,
+    locale === 'es' ? `Agente ${member.agentId}` : `Agent ${member.agentId}`,
     ...(member.roleName ? [member.roleName] : []),
     member.launchedBy === undefined
-      ? 'started the Crew'
-      : `launched by ${launcher?.label ?? `agent ${member.launchedBy}`}`,
+      ? locale === 'es'
+        ? 'inició el Crew'
+        : 'started the Crew'
+      : locale === 'es'
+        ? `lanzado por ${launcher?.label ?? agentFallback(member.launchedBy)}`
+        : `launched by ${launcher?.label ?? agentFallback(member.launchedBy)}`,
   ].join(' · ');
 }
 

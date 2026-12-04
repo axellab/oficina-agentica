@@ -10,7 +10,9 @@ export {
   SERVER_JSON_NAME,
   TASK_DESCRIPTION_DISPLAY_MAX_LENGTH,
 } from './constants.js';
-export type { ClientMessage, FurnitureAssetMessage, ServerMessage } from './messages.js';
+export type { Locale } from './i18n/locale.js';
+export { DEFAULT_LOCALE, isLocale } from './i18n/locale.js';
+export type { ClientMessage, FurnitureAssetMessage, Language, ServerMessage } from './messages.js';
 export type { AgentEvent, HookProvider } from './provider.js';
 export type {
   AgentMeta,

@@ -22,6 +22,7 @@
 import * as os from 'os';
 
 import { PC_SHELL_ID_BASE } from '../../core/src/constants.js';
+import type { Locale } from '../../core/src/i18n/locale.js';
 import { layoutFromJson } from '../../core/src/layout/index.js';
 import type {
   PanelsInUse,
@@ -149,7 +150,7 @@ export class PcShellRegistry implements PcShellView {
    * surface can't open one, for a piece that is not in the layout or opens no
    * terminal, and for a named Directory that is not one of its Area's.
    */
-  open(uid: string, directory?: string): PcShellOpen {
+  open(uid: string, directory?: string, locale: Locale = 'en'): PcShellOpen {
     const unavailable = this.deps.backend.unavailable();
     if (unavailable !== null) return { ok: false, reason: unavailable };
     const live = [...this.shells.values()].find((shell) => shell.record.uid === uid);
@@ -158,9 +159,9 @@ export class PcShellRegistry implements PcShellView {
       return { ok: true, id: live.record.id, existing: true };
     }
 
-    const piece = pcShellPiece({ ...this.places(), uid });
+    const piece = pcShellPiece({ ...this.places(), uid, locale });
     if (!piece.ok) return piece;
-    const chosen = shellDirectory(piece.directories, directory);
+    const chosen = shellDirectory(piece.directories, directory, locale);
     if (!chosen.ok) return chosen;
     const place = chosen.directory ?? this.deps.backend.fallback();
     const cwd = place?.path ?? os.homedir();
@@ -285,6 +286,7 @@ export function handlePcShellMessage(
   registry: PcShellRegistry,
   received: object,
   send: (reply: PcShellReply) => void,
+  locale: Locale = 'en',
 ): boolean {
   const message = received as { readonly type?: unknown; readonly [key: string]: unknown };
   switch (message.type) {
@@ -292,7 +294,7 @@ export function handlePcShellMessage(
       const { uid } = message;
       if (typeof uid !== 'string') return true;
       const directory = typeof message.directory === 'string' ? message.directory : undefined;
-      const opened = registry.open(uid, directory);
+      const opened = registry.open(uid, directory, locale);
       send(
         opened.ok
           ? { type: 'pcShellReady', id: opened.id }

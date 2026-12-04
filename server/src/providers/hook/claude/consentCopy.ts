@@ -13,17 +13,33 @@
  *
  * The event count is interpolated from CLAUDE_HOOK_EVENTS, never written out:
  * a hardcoded number silently becomes a lie the next time the list changes.
+ *
+ * Each piece is a function of the user's `locale`: this is the user's own
+ * consent, so the English default is EXPLICIT (`locale === 'es'` picks the
+ * Spanish branch; everything else, including a default call, is English) and
+ * never guessed at by a caller that forgot to pass one.
  */
 
+import type { Locale } from '../../../../../core/src/i18n/locale.js';
 import { CLAUDE_HOOK_EVENTS, SETTINGS_BACKUP_SUFFIX } from './constants.js';
 
 const SETTINGS_FILE = '~/.claude/settings.json';
 
 /** WHY we ask + WHAT we write. */
-export const CONSENT_FACT_WHAT =
-  `So your agents move in real time, Pixel Agents adds hooks for ` +
-  `${CLAUDE_HOOK_EVENTS.length} Claude Code events to ${SETTINGS_FILE} ` +
-  `(your existing settings are kept, with a one-time backup in settings.json${SETTINGS_BACKUP_SUFFIX}).`;
+export function CONSENT_FACT_WHAT(locale: Locale): string {
+  if (locale === 'es') {
+    return (
+      `Para que tus agentes se muevan en tiempo real, Pixel Agents agrega hooks para ` +
+      `${CLAUDE_HOOK_EVENTS.length} eventos de Claude Code a ${SETTINGS_FILE} ` +
+      `(tu configuración actual se conserva, con un respaldo único en settings.json${SETTINGS_BACKUP_SUFFIX}).`
+    );
+  }
+  return (
+    `So your agents move in real time, Pixel Agents adds hooks for ` +
+    `${CLAUDE_HOOK_EVENTS.length} Claude Code events to ${SETTINGS_FILE} ` +
+    `(your existing settings are kept, with a one-time backup in settings.json${SETTINGS_BACKUP_SUFFIX}).`
+  );
+}
 
 /** WHAT data moves, and where it stops.
  *
@@ -33,13 +49,25 @@ export const CONSENT_FACT_WHAT =
  *  (server/src/httpServer.ts). So it states the default and names the one
  *  thing that changes it, rather than making a promise the software can be
  *  asked to break. */
-export const CONSENT_FACT_DATA =
-  'The events, tool names and tool inputs included, go only to the Pixel Agents server on this ' +
-  'machine (127.0.0.1), unless you start it with --host.';
+export function CONSENT_FACT_DATA(locale: Locale): string {
+  if (locale === 'es') {
+    return (
+      'Los eventos, incluidos los nombres y las entradas de las herramientas, van únicamente al servidor de ' +
+      'Pixel Agents en esta máquina (127.0.0.1), salvo que lo inicies con --host.'
+    );
+  }
+  return (
+    'The events, tool names and tool inputs included, go only to the Pixel Agents server on this ' +
+    'machine (127.0.0.1), unless you start it with --host.'
+  );
+}
 
 /** HOW to undo it. */
-export const CONSENT_FACT_REVERSIBLE =
-  'Remove them any time in Settings → Instant Detection (Hooks).';
+export function CONSENT_FACT_REVERSIBLE(locale: Locale): string {
+  if (locale === 'es')
+    return 'Elimínalos cuando quieras en Configuración → Detección instantánea (Hooks).';
+  return 'Remove them any time in Settings → Instant Detection (Hooks).';
+}
 
 /** Headline for the first-run gate — the only population that is asked. A user
  *  whose hooks a pre-consent version already installed is migrated silently
@@ -47,11 +75,17 @@ export const CONSENT_FACT_REVERSIBLE =
  *  Labels the hooks half of the Intro's consent step ("Welcome to Pixel Agents!" is the
  *  Intro's own opening-step title, owned by the webview). Carries NO
  *  disclosure facts by design: the facts all live in CONSENT_DISCLOSURE. */
-export const CONSENT_INSTALL_HEADLINE = 'Live updates';
+export function CONSENT_INSTALL_HEADLINE(locale: Locale): string {
+  return locale === 'es' ? 'Actualizaciones en vivo' : 'Live updates';
+}
 
 /** The Intro's checkbox line; the facts are in CONSENT_DISCLOSURE, behind "Read more". */
-export const CONSENT_SUMMARY =
-  'Your agents react the instant they work, through Claude Code hooks.';
+export function CONSENT_SUMMARY(locale: Locale): string {
+  if (locale === 'es') {
+    return 'Tus agentes reaccionan al instante mientras trabajan, gracias a los hooks de Claude Code.';
+  }
+  return 'Your agents react the instant they work, through Claude Code hooks.';
+}
 
 /** The three disclosure facts, in order, as one block (one paragraph: the
  *  Intro shows it beside the Pixel Office MCP's on one step, so it stays short).
@@ -61,8 +95,10 @@ export const CONSENT_SUMMARY =
  *  Intro checkbox's "Read more" (the user chose a short step over the full
  *  terms on its face; the checkbox starts off, so nothing installs unread
  *  unless they tick it). */
-export const CONSENT_DISCLOSURE = [
-  CONSENT_FACT_WHAT,
-  CONSENT_FACT_DATA,
-  CONSENT_FACT_REVERSIBLE,
-].join(' ');
+export function CONSENT_DISCLOSURE(locale: Locale): string {
+  return [
+    CONSENT_FACT_WHAT(locale),
+    CONSENT_FACT_DATA(locale),
+    CONSENT_FACT_REVERSIBLE(locale),
+  ].join(' ');
+}

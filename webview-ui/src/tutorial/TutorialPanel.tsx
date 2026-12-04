@@ -10,6 +10,7 @@ import {
   TUTORIAL_COMPLETE_FADE_MS,
   TUTORIAL_COMPLETE_LINGER_MS,
 } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 
 interface TutorialPanelProps {
   run: TutorialRun;
@@ -57,6 +58,7 @@ type Phase = 'shown' | 'fading' | 'gone';
  * quest is done or skipped it says so, then fades away; the Guide stays.
  */
 export function TutorialPanel({ run, onSkip, onQuit }: TutorialPanelProps) {
+  const { t } = useT();
   const [collapsed, setCollapsed] = useState(true);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -99,10 +101,10 @@ export function TutorialPanel({ run, onSkip, onQuit }: TutorialPanelProps) {
       >
         <span className="text-accent-bright flex items-center gap-6">
           {run.finished ? (
-            'Tutorial complete!'
+            t('tutorial.complete')
           ) : (
             <>
-              Tutorial <PixelText text={`${closed} / ${run.quests.length}`} />
+              {t('tutorial.label')} <PixelText text={`${closed} / ${run.quests.length}`} />
             </>
           )}
         </span>
@@ -110,7 +112,7 @@ export function TutorialPanel({ run, onSkip, onQuit }: TutorialPanelProps) {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={collapsed ? 'Show quests' : 'Hide quests'}
+            aria-label={collapsed ? t('tutorial.showQuests') : t('tutorial.hideQuests')}
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((c) => !c)}
           >
@@ -155,7 +157,7 @@ export function TutorialPanel({ run, onSkip, onQuit }: TutorialPanelProps) {
                       <p className="m-0 mb-4 text-xs">{quest?.goal}</p>
                       <div className="flex justify-end">
                         <Button variant="ghost" size="sm" onClick={() => onSkip(id)}>
-                          Skip
+                          {t('tutorial.skip')}
                         </Button>
                       </div>
                     </div>
@@ -168,19 +170,19 @@ export function TutorialPanel({ run, onSkip, onQuit }: TutorialPanelProps) {
           <div className="border-t-2 border-border pt-6 pb-6">
             {confirmQuit ? (
               <div className="flex flex-col gap-4">
-                <span className="text-xs">Quit the tutorial and close its session?</span>
+                <span className="text-xs">{t('tutorial.quitQuestion')}</span>
                 <div className="flex gap-6">
                   <Button variant="default" size="sm" onClick={() => setConfirmQuit(false)}>
-                    Keep Playing
+                    {t('tutorial.keepPlaying')}
                   </Button>
                   <Button variant="accent" size="sm" onClick={onQuit}>
-                    Quit
+                    {t('tutorial.quit')}
                   </Button>
                 </div>
               </div>
             ) : (
               <Button variant="ghost" size="sm" onClick={() => setConfirmQuit(true)}>
-                Quit Tutorial
+                {t('tutorial.quitTutorial')}
               </Button>
             )}
           </div>

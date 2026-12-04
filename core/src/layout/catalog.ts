@@ -101,6 +101,23 @@ export const FURNITURE_CATEGORIES: Array<{ id: FurnitureCategory; label: string 
   { id: 'misc', label: 'Misc' },
 ];
 
+/**
+ * Spanish labels for FURNITURE_CATEGORIES, by category id. A separate lookup
+ * rather than widening FURNITURE_CATEGORIES' `label` itself: that shape is
+ * shared with the server (list_catalog) and the webview's palette, most of
+ * which only ever read `.id`, so this is the smaller, additive change — for
+ * the webview's display layer to consult when it localizes category tabs.
+ */
+export const FURNITURE_CATEGORY_LABELS_ES: Record<FurnitureCategory, string> = {
+  desks: 'Escritorios',
+  chairs: 'Sillas',
+  storage: 'Almacenamiento',
+  electronics: 'Tecnología',
+  decor: 'Decoración',
+  wall: 'Pared',
+  misc: 'Varios',
+};
+
 /** A catalogue with nothing in it: every type unknown, nothing rotates or toggles. */
 export function emptyFurnitureCatalog<E extends CatalogItem = CatalogItem>(): FurnitureCatalog<E> {
   return {

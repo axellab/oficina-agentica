@@ -1,5 +1,7 @@
 import { TERMINAL_UPLOAD_MAX_BYTES } from '../../../core/src/constants.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import { TERMINAL_FILE_STATUS_MS } from '../constants.js';
+import { UI_STRINGS } from '../i18n/strings.js';
 import { serverToken } from '../transport/serverToken.js';
 import {
   dragCarriesFiles,
@@ -182,6 +184,8 @@ export function attachFileSending(
   host: HTMLElement,
   opts: {
     agentId: number;
+    /** The current UI language, read fresh for each status line it shows. */
+    locale: () => Locale;
     /** Paste the saved paths into the terminal. */
     paste: (text: string) => void;
     /** Files were dropped on the pane: the terminal takes the keyboard, as
@@ -226,14 +230,17 @@ export function attachFileSending(
   const sendBatch = async (files: readonly File[]) => {
     const sent: string[] = [];
     const failures: string[] = [];
+    const locale = opts.locale();
     for (const file of files) {
       if (disposed) return;
-      showStatus(`Sending ${file.name}…`, 'busy');
+      showStatus(`${UI_STRINGS.terminal.sendingFile[locale]} ${file.name}…`, 'busy');
       try {
         sent.push(await uploadFile(opts.agentId, file));
       } catch (err) {
         const reason = err instanceof Error ? err.message : uploadFailureReason(500);
-        failures.push(`Couldn't send ${file.name}: ${reason}`);
+        failures.push(
+          `${UI_STRINGS.terminal.couldntSendFilePrefix[locale]} ${file.name}: ${reason}`,
+        );
         console.warn(`[Webview] Terminal: sending ${file.name} failed (${reason})`);
       }
     }
@@ -253,7 +260,7 @@ export function attachFileSending(
     if (dropTarget) return;
     dropTarget = document.createElement('div');
     dropTarget.className = 'terminal-drop-target';
-    dropTarget.textContent = 'Drop to send to this agent';
+    dropTarget.textContent = UI_STRINGS.terminal.dropToSend[opts.locale()];
     host.appendChild(dropTarget);
   };
   const hideDropTarget = () => {

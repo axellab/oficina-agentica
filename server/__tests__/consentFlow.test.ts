@@ -108,9 +108,9 @@ describe('clientMessageHandler: hooks consent flow', () => {
       expect(request).toEqual({
         type: 'hooksConsentRequest',
         providerId: 'claude',
-        headline: CONSENT_INSTALL_HEADLINE,
-        summary: CONSENT_SUMMARY,
-        disclosure: CONSENT_DISCLOSURE,
+        headline: CONSENT_INSTALL_HEADLINE('en'),
+        summary: CONSENT_SUMMARY('en'),
+        disclosure: CONSENT_DISCLOSURE('en'),
         cliInstalled: expect.any(Boolean),
       });
       // After the truthful install state, never before: the webview treats
@@ -185,9 +185,9 @@ describe('clientMessageHandler: hooks consent flow', () => {
       expect(sent.find((m) => m.type === 'hooksConsentRequest')).toEqual({
         type: 'hooksConsentRequest',
         providerId: 'claude',
-        headline: CONSENT_INSTALL_HEADLINE,
-        summary: CONSENT_SUMMARY,
-        disclosure: CONSENT_DISCLOSURE,
+        headline: CONSENT_INSTALL_HEADLINE('en'),
+        summary: CONSENT_SUMMARY('en'),
+        disclosure: CONSENT_DISCLOSURE('en'),
         cliInstalled: expect.any(Boolean),
       });
       expect(getHooksConsent('claude')).toBe('granted');

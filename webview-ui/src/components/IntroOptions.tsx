@@ -2,6 +2,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, HTMLAttributes, ReactN
 import { createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useT } from '../i18n/I18nContext.js';
 import { IntroOptionsSlot } from './introOptionsSlot.js';
 import { Button } from './ui/Button.js';
 import { PixelIcon } from './ui/PixelIcon.js';
@@ -85,9 +86,10 @@ export function IntroOption({
 
 /** The Discord invite as an option, in the accent: the website's pixel mark after the words. */
 export function IntroDiscordOption({ href }: { href: string }) {
+  const { t } = useT();
   return (
     <IntroOptionLink href={href} accent>
-      Join our Discord
+      {t('intro.joinDiscord')}
       {/* Centred on the letters' ink, which sits 1.5 px low in the pixel font's line. */}
       <PixelIcon name="discord" scale={2} style={{ translate: '0 1px' }} />
     </IntroOptionLink>

@@ -18,6 +18,7 @@ import {
   CHARACTERS_PHONE_SCALES,
 } from '../../constants.js';
 import { useBoxSize } from '../../hooks/useBoxSize.js';
+import { useT } from '../../i18n/I18nContext.js';
 import {
   devicePixels,
   drawView,
@@ -37,6 +38,18 @@ import { useStudio } from './studio.js';
 type Anim = keyof typeof CHARACTER_ANIM_MS;
 const ANIMS: readonly Anim[] = ['walk', 'type', 'read'];
 const ANIM_FRAMES: Record<Anim, number[]> = { walk: [0, 1, 2, 1], type: [3, 4], read: [5, 6] };
+/** Each animation's and facing's display word, in strings.ts (keys only; words are translated). */
+const ANIM_LABEL_KEYS: Record<Anim, string> = {
+  walk: 'characters.animWalk',
+  type: 'characters.animType',
+  read: 'characters.animRead',
+};
+const FACING_LABEL_KEYS: Record<Facing, string> = {
+  down: 'characters.facingDown',
+  right: 'characters.facingRight',
+  up: 'characters.facingUp',
+  left: 'characters.facingLeft',
+};
 /** The export sheet's edited-frame mark, in sprite pixels: its size and its inset from the corner. */
 const EDIT_MARK = { size: 2, inset: 1 };
 
@@ -52,19 +65,24 @@ function Segmented<T extends string>(props: {
   options: readonly T[];
   value: T;
   onChange: (value: T) => void;
+  /** Each option's display word (translated); capitalised for the button. */
+  labelFor: (option: T) => string;
 }) {
   return (
     <div className="chv-seg" role="group" aria-label={props.label}>
-      {props.options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={props.value === option}
-          onClick={() => props.onChange(option)}
-        >
-          {option[0].toUpperCase() + option.slice(1)}
-        </button>
-      ))}
+      {props.options.map((option) => {
+        const word = props.labelFor(option);
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={props.value === option}
+            onClick={() => props.onChange(option)}
+          >
+            {word[0].toUpperCase() + word.slice(1)}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -72,6 +90,7 @@ function Segmented<T extends string>(props: {
 /** The preview: hero and turn figures animate together, blinking now and then. */
 function Preview({ anim, facing, scales }: { anim: Anim; facing: Facing; scales: StageScales }) {
   const { renderer, profile, dpr } = useStudio();
+  const { t } = useT();
   const hero = useRef<HTMLCanvasElement>(null);
   const turns = useRef<(HTMLCanvasElement | null)[]>([]);
   const live = useRef({ profile, anim, facing });
@@ -129,7 +148,7 @@ function Preview({ anim, facing, scales }: { anim: Anim; facing: Facing; scales:
   return (
     <div className="chv-floor">
       <figure className="chv-hero">
-        <canvas ref={hero} aria-label="Animated preview" />
+        <canvas ref={hero} aria-label={t('characters.animatedPreview')} />
       </figure>
       <div className="chv-turn">
         {FACINGS.map((dir, i) => (
@@ -140,7 +159,7 @@ function Preview({ anim, facing, scales }: { anim: Anim; facing: Facing; scales:
               }}
               aria-hidden
             />
-            <figcaption>{dir}</figcaption>
+            <figcaption>{t(FACING_LABEL_KEYS[dir])}</figcaption>
           </figure>
         ))}
       </div>
@@ -176,6 +195,7 @@ function useFittedSheetScale(
 /** The export sheet: 8 frames x 3 facings. Clicking a frame edits it; while editing it marks frames. */
 function ExportSheet({ fixedScale }: { fixedScale: number | null }) {
   const { renderer, profile, dpr, editor, openEditor, setEditor, phone } = useStudio();
+  const { t } = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const [wrapRef, wrapBox] = useBoxSize<HTMLDivElement>();
@@ -230,7 +250,7 @@ function ExportSheet({ fixedScale }: { fixedScale: number | null }) {
   return (
     <div className="chv-sheetbox">
       <h2>
-        Export sheet · {SHEET_W} × {SHEET_H}
+        {t('characters.exportSheet')} · {SHEET_W} × {SHEET_H}
       </h2>
       <div className="chv-sheet-wrap" ref={wrapRef}>
         <div
@@ -248,8 +268,8 @@ function ExportSheet({ fixedScale }: { fixedScale: number | null }) {
           <canvas
             ref={canvas}
             onClick={onClick}
-            aria-label="Sprite sheet that will be exported. Click a frame to edit it."
-            title="Click a frame to edit it pixel by pixel"
+            aria-label={t('characters.spriteSheetAriaLabel')}
+            title={t('characters.clickFrameTitle')}
           />
           {ROW_NAMES.slice(1).map((name) => (
             <div key={name} className="chv-sheet-row">
@@ -257,7 +277,7 @@ function ExportSheet({ fixedScale }: { fixedScale: number | null }) {
             </div>
           ))}
           <div className="chv-sheet-note">
-            {phone ? 'Tap a frame to edit it pixel by pixel' : 'Click a frame to edit it'}
+            {phone ? t('characters.tapFrameNote') : t('characters.clickFrameNote')}
           </div>
         </div>
       </div>
@@ -268,20 +288,33 @@ function ExportSheet({ fixedScale }: { fixedScale: number | null }) {
 /** The preview column; on phones its pinned bar and floor sit above the wardrobe. */
 export function Stage({ scales, ref }: { scales: StageScales; ref?: React.Ref<HTMLElement> }) {
   const { phone, close } = useStudio();
+  const { t } = useT();
   const [anim, setAnim] = useState<Anim>('walk');
   const [facing, setFacing] = useState<Facing>('down');
   return (
-    <section ref={ref} className="chv-box chv-stage" aria-label="Preview">
+    <section ref={ref} className="chv-box chv-stage" aria-label={t('characters.previewAriaLabel')}>
       <div className="chv-pin">
         <div className="chv-stage-top">
-          <Segmented label="Animation" options={ANIMS} value={anim} onChange={setAnim} />
-          <Segmented label="Facing" options={FACINGS} value={facing} onChange={setFacing} />
+          <Segmented
+            label={t('characters.animationGroupLabel')}
+            options={ANIMS}
+            value={anim}
+            onChange={setAnim}
+            labelFor={(o) => t(ANIM_LABEL_KEYS[o])}
+          />
+          <Segmented
+            label={t('characters.facingGroupLabel')}
+            options={FACINGS}
+            value={facing}
+            onChange={setFacing}
+            labelFor={(o) => t(FACING_LABEL_KEYS[o])}
+          />
           {phone && (
             <Button
               variant="ghost"
               size="icon"
               className="chv-close"
-              aria-label="Close characters"
+              aria-label={t('characters.closeCharactersAriaLabel')}
               onClick={close}
             >
               <PixelIcon name="close" />

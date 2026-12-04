@@ -20,6 +20,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import type { StateAdapter } from '../../core/src/adapter.js';
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { Directory } from '../../core/src/messages.js';
 import {
   readConfig,
@@ -28,7 +29,7 @@ import {
   withDirectoryWorktrees,
   writeConfig,
 } from './configPersistence.js';
-import { DIRECTORY_WRITE_FAILED_REASON } from './constants.js';
+import { directoryWriteFailedReason } from './constants.js';
 import { directoryNameFor } from './hostDirectory.js';
 import { invalidateAttributionDirectories } from './worktreeAttribution.js';
 import { branchPrefixProblem, hasOriginRemote, isRepo } from './worktreeGit.js';
@@ -76,20 +77,32 @@ export function normalizeDirectoryPath(raw: string): string {
  * Returns the expanded absolute path, which is what gets persisted — the office
  * never has to re-expand `~` and two hosts can't disagree about what it meant.
  */
-export function validateDirectoryPath(raw: string): DirectorySaveResult {
+export function validateDirectoryPath(raw: string, locale: Locale = 'en'): DirectorySaveResult {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
-    return { ok: false, reason: 'Enter a directory path.' };
+    return {
+      ok: false,
+      reason: locale === 'es' ? 'Ingresá una ruta de directorio.' : 'Enter a directory path.',
+    };
   }
   const resolved = path.resolve(expandTilde(trimmed));
   let stats: fs.Stats;
   try {
     stats = fs.statSync(resolved);
   } catch {
-    return { ok: false, reason: `No such directory: ${resolved}` };
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `No existe ese directorio: ${resolved}`
+          : `No such directory: ${resolved}`,
+    };
   }
   if (!stats.isDirectory()) {
-    return { ok: false, reason: `Not a directory: ${resolved}` };
+    return {
+      ok: false,
+      reason: locale === 'es' ? `No es un directorio: ${resolved}` : `Not a directory: ${resolved}`,
+    };
   }
   return { ok: true, path: resolved };
 }
@@ -201,10 +214,11 @@ export interface UserDirectoryInput {
 export function withUserDirectory(
   directories: readonly UserDirectory[],
   input: UserDirectoryInput,
+  locale: Locale = 'en',
 ):
   | { ok: true; directories: UserDirectory[]; directory: UserDirectory }
   | { ok: false; reason: string } {
-  const validation = validateDirectoryPath(input.path);
+  const validation = validateDirectoryPath(input.path, locale);
   if (!validation.ok) {
     return validation;
   }
@@ -240,15 +254,18 @@ export function withUserDirectory(
  * being edited; without it this is an add. Nothing is persisted when the path
  * fails validation.
  */
-export function saveUserDirectory(input: UserDirectoryInput): DirectoryStoreResult {
+export function saveUserDirectory(
+  input: UserDirectoryInput,
+  locale: Locale = 'en',
+): DirectoryStoreResult {
   const cfg = readConfig();
-  const next = withUserDirectory(cfg.directories, input);
+  const next = withUserDirectory(cfg.directories, input, locale);
   if (!next.ok) {
     return next;
   }
   cfg.directories = next.directories;
   if (!writeConfig(cfg)) {
-    return { ok: false, reason: DIRECTORY_WRITE_FAILED_REASON };
+    return { ok: false, reason: directoryWriteFailedReason(locale) };
   }
   return { ok: true, directory: next.directory };
 }
@@ -265,12 +282,12 @@ export function writeUserDirectories(directories: readonly UserDirectory[]): boo
  * Delete a user-defined Directory. Agents already running in it are untouched —
  * removal is a bookkeeping change, never a destructive one.
  */
-export function removeUserDirectory(rawPath: string): DirectoryRemoveResult {
+export function removeUserDirectory(rawPath: string, locale: Locale = 'en'): DirectoryRemoveResult {
   const cfg = readConfig();
   const key = normalizeDirectoryPath(rawPath);
   cfg.directories = cfg.directories.filter((entry) => normalizeDirectoryPath(entry.path) !== key);
   if (!writeConfig(cfg)) {
-    return { ok: false, reason: DIRECTORY_WRITE_FAILED_REASON };
+    return { ok: false, reason: directoryWriteFailedReason(locale) };
   }
   return { ok: true };
 }
@@ -360,19 +377,23 @@ export interface DirectoryMessageDeps {
 export function handleDirectoryClientMessage(
   msg: Record<string, unknown>,
   deps: DirectoryMessageDeps,
+  locale: Locale = 'en',
 ): boolean {
   switch (msg.type) {
     case 'saveDirectory': {
       const submittedPath = typeof msg.path === 'string' ? msg.path : '';
-      const result = saveUserDirectory({
-        name: typeof msg.name === 'string' ? msg.name : '',
-        path: submittedPath,
-        previousPath: typeof msg.previousPath === 'string' ? msg.previousPath : undefined,
-        characters: msg.characters,
-        characterOrder: msg.characterOrder,
-        worktreeBase: msg.worktreeBase,
-        worktreeBranchPrefix: msg.worktreeBranchPrefix,
-      });
+      const result = saveUserDirectory(
+        {
+          name: typeof msg.name === 'string' ? msg.name : '',
+          path: submittedPath,
+          previousPath: typeof msg.previousPath === 'string' ? msg.previousPath : undefined,
+          characters: msg.characters,
+          characterOrder: msg.characterOrder,
+          worktreeBase: msg.worktreeBase,
+          worktreeBranchPrefix: msg.worktreeBranchPrefix,
+        },
+        locale,
+      );
       if (!result.ok) {
         deps.reply({ type: 'directoryRejected', path: submittedPath, reason: result.reason });
         return true;
@@ -390,7 +411,7 @@ export function handleDirectoryClientMessage(
       if (typeof msg.path !== 'string') {
         return true;
       }
-      const result = removeUserDirectory(msg.path);
+      const result = removeUserDirectory(msg.path, locale);
       if (!result.ok) {
         // Same channel as a refused save: the modal stays open on the entry
         // that is, in fact, still there.

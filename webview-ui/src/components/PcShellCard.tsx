@@ -1,6 +1,7 @@
 import type { PcShell } from '../../../core/src/messages.js';
 import { pcShellName } from '../../../core/src/pcShells.js';
 import { MUGSHOT_CROP_SIDE_PX, MUGSHOT_RENDER_ZOOM, PC_SHELL_CARD_STATE } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import type { CardVariant, CloseMode } from './cardBar.js';
 import { CARD_VARIANT, CLOSE_MODE } from './cardStyles.js';
 import { PieceSprite } from './PieceSprite.js';
@@ -30,6 +31,7 @@ export function PcShellCard({
   onSelect,
   onClose,
 }: PcShellCardProps) {
+  const { t } = useT();
   const name = pcShellName(shell);
   const side = MUGSHOT_CROP_SIDE_PX * MUGSHOT_RENDER_ZOOM;
   return (
@@ -37,7 +39,7 @@ export function PcShellCard({
       data-testid="pc-shell-card"
       className={`group relative pointer-events-auto flex items-stretch gap-1 p-1 cursor-pointer border-2 shrink-0 ${CARD_VARIANT[variant]}`}
       onClick={() => onSelect(shell.id)}
-      title={`Shell in ${name}`}
+      title={`${t('components.shellInPrefix')} ${name}`}
     >
       <span
         className="flex flex-col shrink-0 overflow-hidden"
@@ -60,7 +62,7 @@ export function PcShellCard({
             e.stopPropagation();
             onClose(shell.id);
           }}
-          title="Close shell"
+          title={t('office.closeShell')}
           className={CLOSE_MODE[close]}
         >
           <PixelIcon name="close" className="translate-x-1" />

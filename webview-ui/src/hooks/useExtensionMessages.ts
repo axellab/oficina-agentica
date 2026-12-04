@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { DEFAULT_LOCALE, isLocale, type Locale } from '../../../core/src/i18n/locale.js';
 import type {
   AgentCloseQuestion,
   AgentMessageShow,
@@ -178,6 +179,8 @@ interface ExtensionMessageState {
   extensionVersion: string;
   watchAllSessions: boolean;
   setWatchAllSessions: (v: boolean) => void;
+  language: Locale;
+  setLanguage: (v: Locale) => void;
   alwaysShowLabels: boolean;
   ghostHeadlessAgents: boolean;
   setGhostHeadlessAgents: (v: boolean) => void;
@@ -286,6 +289,7 @@ export function useExtensionMessages(
   const [lastSeenVersion, setLastSeenVersion] = useState('');
   const [extensionVersion, setExtensionVersion] = useState('');
   const [watchAllSessions, setWatchAllSessions] = useState(false);
+  const [language, setLanguage] = useState<Locale>(DEFAULT_LOCALE);
   const [alwaysShowLabels, setAlwaysShowLabels] = useState(false);
   const [ghostHeadlessAgents, setGhostHeadlessAgentsState] = useState(false);
   const [hooksEnabled, setHooksEnabled] = useState(true);
@@ -693,7 +697,12 @@ export function useExtensionMessages(
           !isTeammateSpawn &&
           (!runInBackground || !parentHasTeam)
         ) {
-          const label = status.startsWith('Subtask:') ? status.slice('Subtask:'.length).trim() : '';
+          // Prefer the structured, language-neutral field; fall back to
+          // parsing the (possibly localized) status text for older/edge-case
+          // re-sends that don't carry it (see AgentToolStart.description).
+          const label =
+            (msg.description as string | undefined) ??
+            (status.startsWith('Subtask:') ? status.slice('Subtask:'.length).trim() : '');
           const subId = os.addSubagent(id, toolId);
           setSubagentCharacters((prev) => {
             if (prev.some((s) => s.id === subId)) return prev;
@@ -843,7 +852,7 @@ export function useExtensionMessages(
           const set = (backgroundParentToolIdsRef.current[id] ??= new Set());
           set.add(parentToolId);
         }
-        const subToolName = extractToolName(status);
+        const subToolName = (msg.toolName as string | undefined) ?? extractToolName(status);
         os.setAgentTool(subId, subToolName);
         os.setAgentActive(subId, true);
       } else if (msg.type === 'subagentToolDone') {
@@ -960,6 +969,9 @@ export function useExtensionMessages(
         setSoundEnabled(soundOn);
         if (typeof msg.watchAllSessions === 'boolean') {
           setWatchAllSessions(msg.watchAllSessions as boolean);
+        }
+        if (isLocale(msg.language)) {
+          setLanguage(msg.language);
         }
         if (typeof msg.alwaysShowLabels === 'boolean') {
           setAlwaysShowLabels(msg.alwaysShowLabels as boolean);
@@ -1144,6 +1156,8 @@ export function useExtensionMessages(
     lastSeenVersion,
     extensionVersion,
     watchAllSessions,
+    language,
+    setLanguage,
     setWatchAllSessions,
     alwaysShowLabels,
     ghostHeadlessAgents,

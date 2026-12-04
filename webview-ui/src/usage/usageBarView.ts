@@ -7,6 +7,7 @@
  * (full bar, whatever was last reported), and the age of the numbers is shown.
  */
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { UsageWindow } from '../../../core/src/messages.js';
 import {
   USAGE_BAR_LOW_FRACTION,
@@ -26,11 +27,28 @@ export interface UsageBarView {
 }
 
 /** One bar's view of a window at `nowMs`. */
-export function usageBarView(window: UsageWindow | undefined, nowMs: number): UsageBarView {
-  if (!window) return { remaining: null, level: 'unknown', percent: '--', reset: 'no data yet' };
+export function usageBarView(
+  window: UsageWindow | undefined,
+  nowMs: number,
+  locale: Locale = 'en',
+): UsageBarView {
+  if (!window) {
+    return {
+      remaining: null,
+      level: 'unknown',
+      percent: '--',
+      reset: locale === 'es' ? 'sin datos todavía' : 'no data yet',
+    };
+  }
   const resetAtMs = window.resetsAt * 1000;
   if (resetAtMs <= nowMs) {
-    return { remaining: 1, level: 'ok', percent: '100%', reset: 'reset since the last report' };
+    return {
+      remaining: 1,
+      level: 'ok',
+      percent: '100%',
+      reset:
+        locale === 'es' ? 'se reinició desde el último reporte' : 'reset since the last report',
+    };
   }
   const remaining = Math.min(1, Math.max(0, (100 - window.usedPercentage) / 100));
   const level =
@@ -43,7 +61,10 @@ export function usageBarView(window: UsageWindow | undefined, nowMs: number): Us
     remaining,
     level,
     percent: `${Math.round(remaining * 100)}%`,
-    reset: `resets in ${formatDuration(resetAtMs - nowMs)}`,
+    reset:
+      locale === 'es'
+        ? `se reinicia en ${formatDuration(resetAtMs - nowMs)}`
+        : `resets in ${formatDuration(resetAtMs - nowMs)}`,
   };
 }
 
@@ -91,8 +112,16 @@ export function freshnessLabel(
   updatedAtMs: number | undefined,
   nowMs: number,
   providerName: string,
+  locale: Locale = 'en',
 ): string {
-  if (updatedAtMs === undefined) return `Updates once a ${providerName} session replies`;
+  if (updatedAtMs === undefined) {
+    return locale === 'es'
+      ? `Se actualiza en cuanto una sesión de ${providerName} responda`
+      : `Updates once a ${providerName} session replies`;
+  }
   const age = nowMs - updatedAtMs;
+  if (locale === 'es') {
+    return age < 60_000 ? 'Actualizado justo ahora' : `Actualizado hace ${formatDuration(age)}`;
+  }
   return age < 60_000 ? 'Updated just now' : `Updated ${formatDuration(age)} ago`;
 }

@@ -6,6 +6,7 @@ import { useHoverPin } from '../hooks/useHoverPin.js';
 import type { LaunchAs } from '../hooks/useLaunchActions.js';
 import { popClass, usePresence } from '../hooks/usePresence.js';
 import { useRosterLaunch } from '../hooks/useRosterLaunch.js';
+import { useT } from '../i18n/I18nContext.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { CharacterRow } from './CharacterPicker.js';
 import { LaunchDrawer } from './LaunchDrawer.js';
@@ -65,6 +66,7 @@ export function BottomToolbar({
   terminalUnavailableReason,
   onLaunch,
 }: BottomToolbarProps) {
+  const { t } = useT();
   // Standalone can launch agents whenever the server has a working PTY. When it
   // doesn't, show the button disabled with the reason rather than hiding it —
   // silently missing UI reads as a bug, and the cause (a native module that
@@ -158,8 +160,8 @@ export function BottomToolbar({
             <button
               type="button"
               disabled
-              title={terminalUnavailableReason ?? 'Terminal unavailable on this server.'}
-              aria-label="New agent"
+              title={terminalUnavailableReason ?? t('components.terminalUnavailableOnServer')}
+              aria-label={t('components.newAgent')}
               className={`${LAUNCH_SQUARE} bg-btn-bg border-border text-text-muted cursor-default opacity-(--btn-disabled-opacity)`}
             >
               <PixelIcon name="plus" />
@@ -177,8 +179,8 @@ export function BottomToolbar({
               <button
                 type="button"
                 onClick={drawerHover.press}
-                aria-label="New agent"
-                title="Launch agent"
+                aria-label={t('components.newAgent')}
+                title={t('components.launchAgent')}
                 className={`${LAUNCH_SQUARE} press-juice border-accent text-white cursor-pointer ${isDrawerOpen ? 'bg-accent-bright' : 'bg-accent hover:bg-accent-bright'}`}
               >
                 {/* A quarter turn while its drawer is open (a + looks the
@@ -214,12 +216,12 @@ export function BottomToolbar({
             onClick={rosterHover.press}
             onMouseEnter={rosterHover.enter}
             onMouseLeave={rosterHover.leave}
-            aria-label="Roster"
+            aria-label={t('components.roster')}
             aria-expanded={menus.isRosterOpen}
             title={
               menus.isRosterOpen
-                ? 'Hide roster'
-                : 'Launch an agent as one of your characters, or edit them'
+                ? t('components.hideRoster')
+                : t('components.launchAgentAsCharacter')
             }
             // Enabled even when nothing can launch: a pick then edits.
             style={{ width: ROSTER_ARROW_WIDTH_PX }}
@@ -239,21 +241,21 @@ export function BottomToolbar({
         <Button
           variant={isEditMode ? 'active' : 'default'}
           onClick={onToggleEditMode}
-          title="Edit office layout"
+          title={t('components.editOfficeLayout')}
           className={`${ROW_HEIGHT} press-juice`}
           icon="layout"
         >
-          Layout
+          {t('components.layout')}
         </Button>
         {showSettings && (
           <Button
             variant={isSettingsOpen ? 'active' : 'default'}
             onClick={onToggleSettings}
-            title="Settings"
+            title={t('components.settings')}
             className={`${ROW_HEIGHT} press-juice`}
             icon="settings"
           >
-            Settings
+            {t('components.settings')}
           </Button>
         )}
       </div>

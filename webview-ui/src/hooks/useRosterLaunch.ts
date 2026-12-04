@@ -1,10 +1,17 @@
 import { useEffect, useReducer, useRef } from 'react';
 
 import { newProfile } from '../../../core/src/characters/profiles.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import { castStore, useCast } from '../characters/castStore.js';
 import { characterLabel } from '../characters/profiles.js';
 import type { RosterPick } from '../components/LaunchDrawer.js';
+import { useT } from '../i18n/I18nContext.js';
 import { LAUNCH_MENUS_CLOSED, launchMenusReducer } from './launchMenus.js';
+
+/** The roster pick's heading, pinned above the drawer's rows: "Launch Spike in". */
+function launchHeading(name: string, locale: Locale = 'en'): string {
+  return locale === 'es' ? `Lanzar a ${name} en` : `Launch ${name} in`;
+}
 
 interface RosterLaunchInputs {
   /** Whether agents can be launched here; when not, a pick edits instead. */
@@ -34,6 +41,7 @@ export function useRosterLaunch({
   onOpenCharacters,
   escapeClosesDrawer,
 }: RosterLaunchInputs) {
+  const { locale } = useT();
   const cast = useCast();
   const [{ menu, pick }, dispatch] = useReducer(launchMenusReducer, LAUNCH_MENUS_CLOSED);
   // The pick is a profile id; its index is read from the cast as it is now,
@@ -100,7 +108,7 @@ export function useRosterLaunch({
       palette >= 0
         ? ({
             palette,
-            heading: `Launch ${characterLabel(cast.profiles[palette], palette)} in`,
+            heading: launchHeading(characterLabel(cast.profiles[palette], palette), locale),
           } satisfies RosterPick)
         : undefined,
     /** The launch button (and desktop's hover over it): open the plain

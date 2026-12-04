@@ -7,6 +7,7 @@
  * speculation.
  */
 
+import type { Locale } from './i18n/locale.js';
 import type { UsageWindow } from './messages.js';
 import type { TeamProvider } from './teamProvider.js';
 
@@ -265,8 +266,9 @@ export interface HookProvider {
    *  beside the Intro's checkbox, the disclosure its full terms behind "Read more" (what is written, what data moves,
    *  how to undo). The method, the headline and the disclosure are required — a provider that installs anything must
    *  state its terms, and the gate ships them verbatim so no client copy can drift; the summary is optional (absent =
-   *  the headline stands in for it). */
-  consentDisclosure(): { headline: string; summary?: string; disclosure: string };
+   *  the headline stands in for it). `locale` picks which language the terms come back in — this is the user's
+   *  consent, so it is never defaulted away: every caller must say which language it wants. */
+  consentDisclosure(locale: Locale): { headline: string; summary?: string; disclosure: string };
   /** Whether the provider's CLI is installed on this machine (the Intro's "get Claude Code" step shows only when it
    *  isn't). Absent = assumed installed. */
   isCliInstalled?(): boolean;
@@ -278,8 +280,9 @@ export interface HookProvider {
    *  (standalone's --trust-directories): the office then answers for the agents it launches. Absent = never answered. */
   trustPromptKeys?(screen: string): readonly ('up' | 'down' | 'enter')[] | null;
 
-  /** Format tool status for display (e.g., "Read" -> "Reading foo.ts") */
-  formatToolStatus(toolName: string, input?: unknown): string;
+  /** Format tool status for display (e.g., "Read" -> "Reading foo.ts"). `locale` is optional: callers that know
+   *  the user's language pass it; an omitted one falls back to the provider's own default (English). */
+  formatToolStatus(toolName: string, input?: unknown, locale?: Locale): string;
   /** Tools that don't trigger permission timers */
   readonly permissionExemptTools: ReadonlySet<string>;
   /** Tools that spawn sub-agent characters */

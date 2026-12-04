@@ -1,10 +1,20 @@
 import { useEffect, useRef } from 'react';
 
+import type { Locale } from '../../../../core/src/i18n/locale.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { statusLineFor } from '../../officeMcp/agentCharacterEdits.js';
 import { undoButtonLabel } from '../../officeMcp/agentEditStatus.js';
 import { useAgentCharacterEdits } from '../../officeMcp/useAgentCharacterEdits.js';
 import { useStudio } from './studio.js';
 import { ViewButton } from './ViewButton.js';
+
+/** "Restore the characters from before this agent's edit (summary)", in natural word order per locale. */
+function restoreTitle(locale: Locale, summary: string | null | undefined): string {
+  const suffix = summary ? ` (${summary})` : '';
+  return locale === 'es'
+    ? `Restaura los personajes a como estaban antes de esta edición del agente${suffix}`
+    : `Restore the characters from before this agent's edit${suffix}`;
+}
 
 /**
  * The Characters view's "Undo <agent>'s edit": reverts the newest Pixel Office MCP
@@ -16,6 +26,7 @@ import { ViewButton } from './ViewButton.js';
  */
 export function AgentCharacterUndo() {
   const { cast, status } = useStudio();
+  const { locale } = useT();
   const { entry, undo } = useAgentCharacterEdits();
 
   // Each landing or refusal once, as it arrives (not whatever was last heard before the view opened).
@@ -34,7 +45,7 @@ export function AgentCharacterUndo() {
     <ViewButton
       icon="undo"
       className="chv-agent-undo"
-      title={`Restore the characters from before this agent's edit${summary ? ` (${summary})` : ''}`}
+      title={restoreTitle(locale, summary)}
       onClick={undo}
     >
       {label}

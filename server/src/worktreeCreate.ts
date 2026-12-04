@@ -12,6 +12,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { WorktreeBranch } from '../../core/src/messages.js';
 import {
   WORKTREE_FETCH_TIMEOUT_MS,
@@ -57,6 +58,8 @@ export interface CreateWorktreeOptions {
   pickName?: () => string;
   /** Tests only: how long base `fresh` waits on the fetch. */
   fetchTimeoutMs?: number;
+  /** The language a refusal's reason is written in. */
+  locale?: Locale;
 }
 
 export type CreateWorktreeResult = { ok: true; worktree: Worktree } | { ok: false; reason: string };
@@ -86,16 +89,30 @@ async function createNow(
   root: string,
   options: CreateWorktreeOptions,
 ): Promise<CreateWorktreeResult> {
+  const locale = options.locale ?? 'en';
   if (!isRepo(root)) {
-    return { ok: false, reason: `${root} is not a git repository.` };
+    return {
+      ok: false,
+      reason:
+        locale === 'es' ? `${root} no es un repositorio git.` : `${root} is not a git repository.`,
+    };
   }
   const top = await git(root, ['rev-parse', '--show-toplevel']);
   if (!top.ok) return { ok: false, reason: gitReason(top) };
   if (!sameFolder(top.stdout.trim(), root)) {
-    return { ok: false, reason: `${root} is inside a git repository, not its root.` };
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `${root} está dentro de un repositorio git, pero no es su raíz.`
+          : `${root} is inside a git repository, not its root.`,
+    };
   }
   if (!(await git(root, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).ok) {
-    return { ok: false, reason: `${root} has no commits yet.` };
+    return {
+      ok: false,
+      reason: locale === 'es' ? `${root} todavía no tiene commits.` : `${root} has no commits yet.`,
+    };
   }
 
   const prefix = options.prefix ?? '';
@@ -106,7 +123,7 @@ async function createNow(
   if (options.name !== undefined) {
     const problem = worktreeNameProblem(options.name);
     if (problem) return { ok: false, reason: problem };
-    const taken = await nameTaken(root, prefix, options.name);
+    const taken = await nameTaken(root, prefix, options.name, locale);
     if (taken) return { ok: false, reason: taken };
     name = options.name;
   } else {
@@ -114,22 +131,33 @@ async function createNow(
     if (generated === null) {
       return {
         ok: false,
-        reason: `No free worktree name after ${WORKTREE_NAME_ATTEMPTS} tries: every one was taken by a folder or a branch.`,
+        reason:
+          locale === 'es'
+            ? `No hay un nombre de worktree libre tras ${WORKTREE_NAME_ATTEMPTS} intentos: todos estaban tomados por una carpeta o una rama.`
+            : `No free worktree name after ${WORKTREE_NAME_ATTEMPTS} tries: every one was taken by a folder or a branch.`,
       };
     }
     name = generated;
   }
 
   const base = options.from
-    ? await chosenBase(root, options.from, options.fetchTimeoutMs)
+    ? await chosenBase(root, options.from, options.fetchTimeoutMs, locale)
     : await resolveBase(root, options.base ?? 'head', options.fetchTimeoutMs);
-  if (!base) return { ok: false, reason: `Couldn't read ${root}'s current commit.` };
+  if (!base) {
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `No se pudo leer el commit actual de ${root}.`
+          : `Couldn't read ${root}'s current commit.`,
+    };
+  }
   if ('reason' in base) return { ok: false, reason: base.reason };
 
   const branch = `${prefix}${name}`;
   const worktreePath = worktreePathIn(root, name);
 
-  const excluded = await excludeWorktreesFolder(root);
+  const excluded = await excludeWorktreesFolder(root, locale);
   if (!excluded.ok) return excluded;
 
   fs.mkdirSync(path.dirname(worktreePath), { recursive: true });
@@ -141,7 +169,7 @@ async function createNow(
   }
 
   try {
-    await fitOut(root, worktreePath, options.symlinkDirectories ?? []);
+    await fitOut(root, worktreePath, options.symlinkDirectories ?? [], locale);
 
     const now = Date.now();
     const entries = readRegistry().filter((e) => !sameFolder(e.path, worktreePath));
@@ -171,12 +199,21 @@ async function createNow(
 
 /** Why `name` is taken in `root`'s repo (its folder exists, or the branch
  *  `prefix + name` does), or null when it is free. */
-async function nameTaken(root: string, prefix: string, name: string): Promise<string | null> {
+async function nameTaken(
+  root: string,
+  prefix: string,
+  name: string,
+  locale: Locale = 'en',
+): Promise<string | null> {
   if (fs.existsSync(worktreePathIn(root, name))) {
-    return `A worktree folder named "${name}" already exists.`;
+    return locale === 'es'
+      ? `Ya existe una carpeta de worktree llamada "${name}".`
+      : `A worktree folder named "${name}" already exists.`;
   }
   if ((await git(root, ['show-ref', '--verify', '--quiet', `refs/heads/${prefix}${name}`])).ok) {
-    return `A branch named "${prefix}${name}" already exists.`;
+    return locale === 'es'
+      ? `Ya existe una rama llamada "${prefix}${name}".`
+      : `A branch named "${prefix}${name}" already exists.`;
   }
   return null;
 }
@@ -201,10 +238,13 @@ async function chosenBase(
   root: string,
   from: WorktreeBranch,
   fetchTimeoutMs = WORKTREE_FETCH_TIMEOUT_MS,
+  locale: Locale = 'en',
 ): Promise<WorktreeBaseRecord | { reason: string }> {
   const shown = from.location === 'origin' ? `origin/${from.name}` : from.name;
   if (typeof from.name !== 'string' || from.name.length === 0) {
-    return { reason: 'No branch to start from.' };
+    return {
+      reason: locale === 'es' ? 'No hay ninguna rama para empezar.' : 'No branch to start from.',
+    };
   }
   if (from.location === 'origin') {
     const fetched = await git(root, ['fetch', '--quiet', '--no-tags', 'origin'], {
@@ -219,7 +259,12 @@ async function chosenBase(
   const ref =
     from.location === 'origin' ? `refs/remotes/origin/${from.name}` : `refs/heads/${from.name}`;
   const commit = await git(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-  if (!commit.ok || !commit.stdout.trim()) return { reason: `The branch ${shown} doesn't exist.` };
+  if (!commit.ok || !commit.stdout.trim()) {
+    return {
+      reason:
+        locale === 'es' ? `La rama ${shown} no existe.` : `The branch ${shown} doesn't exist.`,
+    };
+  }
   return {
     mode: from.location === 'origin' ? 'fresh' : 'head',
     ref: shown,
@@ -282,6 +327,7 @@ export async function fitOut(
   root: string,
   folder: string,
   symlinkDirectories: readonly string[],
+  locale: Locale = 'en',
 ): Promise<void> {
   const locked = await lockFolder(root, folder);
   if (!locked.ok) throw new Error(gitReason(locked));
@@ -294,6 +340,7 @@ export async function fitOut(
   const linksIgnored = await excludeLines(
     root,
     madeLinks.map((rel) => `/${rel.split(path.sep).join('/')}`),
+    locale,
   );
   if (!linksIgnored.ok) throw new Error(linksIgnored.reason);
 }
@@ -302,8 +349,9 @@ export async function fitOut(
  *  committed .gitignore: that is the user's. */
 export function excludeWorktreesFolder(
   root: string,
+  locale: Locale = 'en',
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  return excludeLines(root, [worktreesExcludeLine()]);
+  return excludeLines(root, [worktreesExcludeLine()], locale);
 }
 
 /** Append each of `lines` to the repo's local exclude file
@@ -312,6 +360,7 @@ export function excludeWorktreesFolder(
 async function excludeLines(
   root: string,
   lines: readonly string[],
+  locale: Locale = 'en',
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   if (lines.length === 0) return { ok: true };
   const common = await git(root, ['rev-parse', '--git-common-dir']);
@@ -327,7 +376,13 @@ async function excludeLines(
     fs.appendFileSync(excludeFile, `${separator}${missing.join('\n')}\n`);
     return { ok: true };
   } catch (err) {
-    return { ok: false, reason: `Couldn't write ${excludeFile}: ${String(err)}` };
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `No se pudo escribir ${excludeFile}: ${String(err)}`
+          : `Couldn't write ${excludeFile}: ${String(err)}`,
+    };
   }
 }
 

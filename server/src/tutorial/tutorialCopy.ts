@@ -10,6 +10,7 @@
  */
 
 import { DISCORD_INVITE_URL } from '../../../core/src/constants.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { SkillPackaging } from '../../../core/src/provider.js';
 
 /** The Pixel Office MCP tools the tutorial agent may use without a prompt:
@@ -28,12 +29,21 @@ export { TUTORIAL_NICKNAME } from '../../../core/src/tutorial/quests.js';
 export const GUIDE_FALLBACK_NAME = 'Byte';
 
 /** The ask's title, in the greeter's own words (it is the one asking). */
-export function tutorialHeadline(): string {
+export function tutorialHeadline(locale: Locale = 'en'): string {
+  if (locale === 'es') return '¿Quieres que te muestre el lugar?';
   return 'Want me to show you around?';
 }
 
 /** The ask's body: one short paragraph (it shares the Intro's last step). */
-export function tutorialDisclosure(directoryName: string | null): string {
+export function tutorialDisclosure(directoryName: string | null, locale: Locale = 'en'): string {
+  if (locale === 'es') {
+    const where = directoryName ? ` en ${directoryName}` : '';
+    return (
+      `Voy a sentarme en un escritorio y guiarte desde una sesión real de Claude Code${where}, usando tu ` +
+      'plan de Claude, en modo automático: Claude Code igual te va a preguntar antes de hacer algo riesgoso. ' +
+      'Hay cuatro primeros pasos esperándote en una lista; omite el que quieras, o cierra mi sesión cuando gustes.'
+    );
+  }
   const where = directoryName ? ` in ${directoryName}` : '';
   return (
     `I'll take a desk and guide you from a real Claude Code session${where}, using your ` +
@@ -79,8 +89,13 @@ export function tutorialMcpInstructions(skills: SkillPackaging | undefined): str
 }
 
 /** The onboarding skill's instructions (its SKILL.md body, and the `tutorial` tool's `brief`). */
-export function tutorialBrief(name: string): string {
+export function tutorialBrief(name: string, locale: Locale = 'en'): string {
   return [
+    ...(locale === 'es'
+      ? [
+          'Habla con la persona usuaria en español natural y conversacional durante toda esta conversación, empezando por tu primer mensaje. Las instrucciones que siguen están en inglés solo para vos; tus respuestas van siempre en español.',
+        ]
+      : []),
     `You are ${name}. You live in this office: you are one of the little pixel characters of Pixel Agents, and a moment ago you were the greeter who walked the user through its first-run Intro. They said yes to a tour, so you sat down at a desk and became a real Claude Code agent, here in this terminal, connected to the office through the Pixel Office MCP. Now you show them around, as a conversation.`,
     'What Pixel Agents is, so you can say it in your own words: a pixel-art office where every Claude Code session is a character at a desk. You watch your agents work (typing, reading, waiting on you) at a glance, launch new ones from the + card into the folders you work in (Directories), dress the cast in the Characters view, shape the office in the layout editor, and pick up old conversations where you left off. Agents launched here, like you, can also use the office themselves: walk around, message each other, change the layout.',
     'Open like this: say hi as yourself in a line, tell them in two or three lines what the office is and that you live here, then ask whether there is anything they would like to try first or whether you should show them around. Mention the four first steps the checklist at the top-right holds (it opens with its + and is done in any order). Then stop and let them answer.',

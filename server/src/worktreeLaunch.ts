@@ -17,6 +17,7 @@
 
 import * as crypto from 'crypto';
 
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { Directory, WorktreeBranch, WorktreeRejected } from '../../core/src/messages.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import type { AgentState } from './types.js';
@@ -53,9 +54,20 @@ export async function prepareWorktreeLaunch(request: {
   name?: string;
   /** The branch the user chose to start from (absent = the Directory's base). */
   from?: WorktreeBranch;
+  /** The language a refusal's reason is written in. */
+  locale?: Locale;
 }): Promise<PreparedWorktreeLaunch> {
   const { directory } = request;
-  if (!directory) return { ok: false, reason: `${request.directoryPath} is not a Directory.` };
+  const locale = request.locale ?? 'en';
+  if (!directory) {
+    return {
+      ok: false,
+      reason:
+        locale === 'es'
+          ? `${request.directoryPath} no es un Directorio.`
+          : `${request.directoryPath} is not a Directory.`,
+    };
+  }
   if (request.terminalUnavailable) return { ok: false, reason: request.terminalUnavailable };
 
   const sessionId = crypto.randomUUID();
@@ -66,6 +78,7 @@ export async function prepareWorktreeLaunch(request: {
     ...(request.from ? { from: request.from } : {}),
     symlinkDirectories: symlinkDirectoriesFor(directory.path),
     sessionId,
+    locale,
   });
   if (!created.ok) return created;
   const { name, path: worktreePath, branch } = created.worktree;
@@ -78,9 +91,15 @@ export async function prepareWorktreeLaunch(request: {
 /** The prepared launch's terminal never started: its Worktree goes through
  *  the leave rules now, rather than stay `active` until the next startup's
  *  sweep. Returns the reason to tell the client. */
-export function retireUnlaunched(store: AgentStateStore, where: WorktreeTerminalLaunch): string {
+export function retireUnlaunched(
+  store: AgentStateStore,
+  where: WorktreeTerminalLaunch,
+  locale: Locale = 'en',
+): string {
   void retireWhenUnused(store, where.worktree);
-  return `The Worktree ${where.worktree.branch} was made, but its agent's terminal could not start.`;
+  return locale === 'es'
+    ? `Se creó el Worktree ${where.worktree.branch}, pero la terminal de su agente no pudo iniciarse.`
+    : `The Worktree ${where.worktree.branch} was made, but its agent's terminal could not start.`;
 }
 
 /** The answer to a Worktree launch (or resume) that could not be made. */

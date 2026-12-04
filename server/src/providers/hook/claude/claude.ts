@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+import type { Locale } from '../../../../../core/src/i18n/locale.js';
 import { normalizeProjectPath } from '../../../../../core/src/normalizeProjectPath.js';
 import type {
   AgentEvent,
@@ -37,9 +38,54 @@ import { claudeWorktreeConvention } from './worktreeConvention.js';
 
 // ── formatToolStatus: moved from src/transcriptParser.ts ──
 
-export function formatToolStatus(toolName: string, input?: unknown): string {
+export function formatToolStatus(toolName: string, input?: unknown, locale: Locale = 'en'): string {
   const inp = (input ?? {}) as Record<string, unknown>;
   const base = (p: unknown) => (typeof p === 'string' ? path.basename(p) : '');
+  if (locale === 'es') {
+    switch (toolName) {
+      case 'Read':
+        return `Leyendo ${base(inp.file_path)}`;
+      case 'Edit':
+        return `Editando ${base(inp.file_path)}`;
+      case 'Write':
+        return `Escribiendo ${base(inp.file_path)}`;
+      case 'Bash': {
+        const cmd = (inp.command as string) || '';
+        return `Ejecutando: ${cmd.length > BASH_COMMAND_DISPLAY_MAX_LENGTH ? cmd.slice(0, BASH_COMMAND_DISPLAY_MAX_LENGTH) + '\u2026' : cmd}`;
+      }
+      case 'Glob':
+        return 'Buscando archivos';
+      case 'Grep':
+        return 'Buscando en el c\u00f3digo';
+      case 'WebFetch':
+        return 'Obteniendo contenido web';
+      case 'WebSearch':
+        return 'Buscando en la web';
+      case 'Task':
+      case 'Agent': {
+        const desc = typeof inp.description === 'string' ? inp.description : '';
+        return desc
+          ? `Subtarea: ${desc.length > TASK_DESCRIPTION_DISPLAY_MAX_LENGTH ? desc.slice(0, TASK_DESCRIPTION_DISPLAY_MAX_LENGTH) + '\u2026' : desc}`
+          : 'Ejecutando subtarea';
+      }
+      case 'AskUserQuestion':
+        return 'Esperando tu respuesta';
+      case 'EnterPlanMode':
+        return 'Planificando';
+      case 'NotebookEdit':
+        return 'Editando notebook';
+      case 'TeamCreate': {
+        const teamName = typeof inp.team_name === 'string' ? inp.team_name : '';
+        return teamName ? `Creando equipo: ${teamName}` : 'Creando equipo';
+      }
+      case 'SendMessage': {
+        const recipient = typeof inp.recipient === 'string' ? inp.recipient : '';
+        return recipient ? `-> ${recipient}` : 'Enviando mensaje';
+      }
+      default:
+        return `Usando ${toolName}`;
+    }
+  }
   switch (toolName) {
     case 'Read':
       return `Reading ${base(inp.file_path)}`;
@@ -395,11 +441,15 @@ function areHooksInstalled(): Promise<boolean> {
 /** This provider's first-run consent terms. The strings live in
  *  consentCopy.ts (Claude-specific facts: the event count, the settings
  *  path); the shared consent gate ships them verbatim to the Intro. */
-function consentDisclosure(): { headline: string; summary: string; disclosure: string } {
+function consentDisclosure(locale: Locale): {
+  headline: string;
+  summary: string;
+  disclosure: string;
+} {
   return {
-    headline: CONSENT_INSTALL_HEADLINE,
-    summary: CONSENT_SUMMARY,
-    disclosure: CONSENT_DISCLOSURE,
+    headline: CONSENT_INSTALL_HEADLINE(locale),
+    summary: CONSENT_SUMMARY(locale),
+    disclosure: CONSENT_DISCLOSURE(locale),
   };
 }
 

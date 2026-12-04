@@ -24,6 +24,7 @@ import {
 import { activeCrewOf, useCrews } from '../../crews/crewStore.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
 import { useFrameTick } from '../../hooks/useFrameTick.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { ContextBar } from '../ContextBar.js';
 import { contextLeft } from '../contextGauge.js';
 import type { OfficeState } from '../engine/officeState.js';
@@ -146,6 +147,7 @@ export function ToolOverlay({
   alwaysShowOverlay,
 }: ToolOverlayProps) {
   useFrameTick();
+  const { t } = useT();
   const crews = useCrews();
   // Each shown gist bubble's height (CSS px), measured when its text changes:
   // the label stacks above it (a frame late after a change).
@@ -448,7 +450,7 @@ export function ToolOverlay({
                       e.stopPropagation();
                       onCloseAgent(id);
                     }}
-                    title="Close agent"
+                    title={t('office.closeAgent')}
                     className="ml-2 shrink-0"
                   >
                     {/* The panel's padding favours the text (pb > pt) and the × fills

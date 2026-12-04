@@ -4,6 +4,7 @@ import {
   DISCORD_INVITE_URL,
   toMajorMinor,
 } from '../changelogData.ts';
+import { useT } from '../i18n/I18nContext.js';
 import { Modal } from './ui/Modal.js';
 
 function GitHubIcon() {
@@ -39,6 +40,9 @@ interface ChangelogModalProps {
 }
 
 export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogModalProps) {
+  const { t, locale } = useT();
+  const localized = (text: { en: string; es: string }): string =>
+    locale === 'es' ? text.es || text.en : text.en;
   const majorMinor = toMajorMinor(currentVersion);
   const entry = changelogEntries.find((e) => e.version === majorMinor) ?? changelogEntries[0];
 
@@ -48,7 +52,11 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<span className="text-4xl">What's New in v{entry.version}</span>}
+      title={
+        <span className="text-4xl">
+          {t('components.whatsNewInVersion')} v{entry.version}
+        </span>
+      }
       zIndex={51}
       // Wider minimum than Modal's, still yielding to narrow screens (100% =
       // Modal's sizing wrapper minus its margin padding).
@@ -57,12 +65,12 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
       {/* Body */}
       <div className="py-4 px-10 max-h-[60vh] overflow-y-auto">
         {entry.sections.map((section) => (
-          <div key={section.title} className="mb-12">
-            <div className="text-lg text-accent-bright mb-4">{section.title}</div>
+          <div key={section.title.en} className="mb-12">
+            <div className="text-lg text-accent-bright mb-4">{localized(section.title)}</div>
             <ul className="m-0 pl-18 list-disc">
               {section.items.map((item, i) => (
                 <li key={i} className="text-sm mb-2">
-                  {item}
+                  {localized(item)}
                 </li>
               ))}
             </ul>
@@ -72,7 +80,7 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
         {/* Contributors */}
         {entry.contributors.length > 0 && (
           <div className="mb-8">
-            <div className="text-lg text-accent-bright mb-4">Contributors</div>
+            <div className="text-lg text-accent-bright mb-4">{t('components.contributors')}</div>
             <ul className="m-0 pl-18 list-disc">
               {entry.contributors.map((c) => (
                 <li key={c.name} className="text-sm mb-2">
@@ -85,7 +93,7 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
                     {c.name}
                   </a>
                   {' — '}
-                  {c.description}
+                  {localized(c.description)}
                 </li>
               ))}
             </ul>
@@ -102,7 +110,7 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
           className="flex-1 py-6 px-10 border-r border-border flex items-center justify-center gap-12 text-lg no-underline cursor-pointer transition-colors duration-200 hover:text-accent-bright"
         >
           <GitHubIcon />
-          View on GitHub
+          {t('components.viewOnGithub')}
         </a>
         <a
           href={DISCORD_INVITE_URL}
@@ -111,7 +119,7 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
           className="flex-1 py-6 px-10 flex items-center justify-center gap-12 text-lg no-underline cursor-pointer transition-colors duration-200 hover:text-accent-bright"
         >
           <DiscordIcon />
-          Join our Discord!
+          {t('components.joinOurDiscord')}
         </a>
       </div>
     </Modal>

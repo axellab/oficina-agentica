@@ -13,6 +13,7 @@ import type { FastifyInstance } from 'fastify';
 import * as path from 'path';
 
 import { greeterPalette } from '../../../core/src/greeterCharacter.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { ServerMessage } from '../../../core/src/messages.js';
 import { characterRenderer } from '../characterArt.js';
 import { commitCharacterProfiles } from '../characterProfilesPersistence.js';
@@ -25,6 +26,7 @@ import {
   setDirectoryCharacters,
   writeUserDirectories,
 } from '../directories.js';
+import { getLocale } from '../i18n.js';
 import { catalogOf } from '../officeFacts.js';
 import type { AgentTerminals } from '../terminal/agentTerminals.js';
 import { inheritedEnv } from '../terminal/terminalEnv.js';
@@ -191,6 +193,7 @@ export function composeOfficeMcp(surface: OfficeMcpSurface): OfficeMcpFeature {
       }) !== null,
     writeDirectoryCharacters: setDirectoryCharacters,
     characterRefsChanged: facts.characterRefsChanged,
+    locale: () => getLocale(store.getAdapter()),
     agentName,
     broadcast: (message) => store.broadcast(message),
   });
@@ -250,23 +253,36 @@ export function composeOfficeMcp(surface: OfficeMcpSurface): OfficeMcpFeature {
     },
     skills: facts.provider.skills,
     writePlugin: (name) =>
-      facts.provider.skills ? writeOnboardingPlugin(facts.provider.skills, name) : undefined,
+      facts.provider.skills
+        ? writeOnboardingPlugin(facts.provider.skills, name, getLocale(store.getAdapter()))
+        : undefined,
   });
   // Crews: agents the user set free to work together through these tools. Only
   // an office whose agents can launch agents ever starts one.
-  const crewUnavailable = (): string | null => {
-    if (!surface.launch) return "This office's agents can't launch other agents.";
+  const crewUnavailableReason = (locale: Locale = 'en'): string | null => {
+    if (!surface.launch) {
+      return locale === 'es'
+        ? 'Los agentes de esta oficina no pueden lanzar otros agentes.'
+        : "This office's agents can't launch other agents.";
+    }
     if (!officeMcp.offered()) {
-      return "A Crew works through the Pixel Agents Office MCP, which this office can't give its agents.";
+      return locale === 'es'
+        ? 'Un Crew funciona a través del Pixel Agents Office MCP, que esta oficina no puede darle a sus agentes.'
+        : "A Crew works through the Pixel Agents Office MCP, which this office can't give its agents.";
     }
     if (getOfficeMcpConsent() !== 'granted') {
-      return 'A Crew works through the Pixel Agents Office MCP: turn it on in Settings first.';
+      return locale === 'es'
+        ? 'Un Crew funciona a través del Pixel Agents Office MCP: activalo primero en Configuración.'
+        : 'A Crew works through the Pixel Agents Office MCP: turn it on in Settings first.';
     }
     if (getOfficeMcpReadOnly()) {
-      return 'The Pixel Agents Office MCP is read-only in Settings: a Crew needs it to launch and message agents.';
+      return locale === 'es'
+        ? 'El Pixel Agents Office MCP es de solo lectura en Configuración: un Crew lo necesita para lanzar y enviar mensajes a agentes.'
+        : 'The Pixel Agents Office MCP is read-only in Settings: a Crew needs it to launch and message agents.';
     }
     return null;
   };
+  const crewUnavailable = (): string | null => crewUnavailableReason(getLocale(store.getAdapter()));
   const crews = new Crews({ store, unavailable: crewUnavailable });
   // Work handed to an agent and the turns that end after it: what wait_for_agents waits on.
   const waits = createAgentWaits(store);
@@ -360,7 +376,12 @@ export function composeOfficeMcp(surface: OfficeMcpSurface): OfficeMcpFeature {
     ...(surface.pcShells ? { shells: createPcShellOps(surface.pcShells) } : {}),
     ...(workflows ? { workflows } : {}),
   };
-  const officeMcp = new OfficeMcp({ office, provider: facts.provider, tools: surface.tools });
+  const officeMcp = new OfficeMcp({
+    office,
+    provider: facts.provider,
+    tools: surface.tools,
+    locale: () => getLocale(store.getAdapter()),
+  });
   // Tokens die with their agents.
   officeMcp.attach(store);
 

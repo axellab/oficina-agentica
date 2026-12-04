@@ -17,6 +17,7 @@ import {
   TABS,
   underOf,
 } from '../../../../core/src/characters/slots.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { offeredParts } from '../items.js';
 import { tabSummary } from '../profiles.js';
 import { ColorPanel } from './ColorPanel.js';
@@ -79,6 +80,7 @@ function OptionGrid({ cards, face = false }: { cards: OptionCard[]; face?: boole
 /** A slot's parts: None (and Underwear for Top/Pants) first, then every offered part. */
 function SlotOptions({ slot }: { slot: SlotKey }) {
   const { renderer, profile, cast } = useStudio();
+  const { t } = useT();
   const under = underOf(slot);
   const worn = profile[slot];
   const cards: OptionCard[] = [];
@@ -86,7 +88,7 @@ function SlotOptions({ slot }: { slot: SlotKey }) {
     for (const on of [false, true]) {
       cards.push({
         key: on ? '_under' : '_none',
-        label: on ? 'Underwear' : 'None',
+        label: on ? t('characters.underwear') : t('characters.none'),
         none: !on,
         pressed: !worn && !!profile[under] === on,
         wear: (p) => setUnderwear(p, slot, on),
@@ -95,7 +97,7 @@ function SlotOptions({ slot }: { slot: SlotKey }) {
   } else if (slot !== 'body') {
     cards.push({
       key: '_none',
-      label: 'None',
+      label: t('characters.none'),
       none: true,
       pressed: !worn,
       wear: (p) => setPart(p, slot, null),
@@ -114,6 +116,7 @@ function SlotOptions({ slot }: { slot: SlotKey }) {
 
 function EyeShapes() {
   const { profile } = useStudio();
+  const { t } = useT();
   const current = eyeShape(profile);
   const cards: OptionCard[] = EYE_SHAPES.map((shape) => ({
     key: shape.id,
@@ -126,7 +129,7 @@ function EyeShapes() {
   }));
   return (
     <div className="chv-colors">
-      <h2>Shape</h2>
+      <h2>{t('characters.shape')}</h2>
       <OptionGrid cards={cards} face />
     </div>
   );
@@ -157,7 +160,8 @@ function Accessories() {
 
 function SlotPanel() {
   const { profile, tab, phone, renderer } = useStudio();
-  const def = TABS.find((t) => t.key === tab)!;
+  const { t } = useT();
+  const def = TABS.find((d) => d.key === tab)!;
   const under = underOf(tab);
   let options: React.ReactNode = null;
   const panels: React.ReactNode[] = [];
@@ -179,7 +183,9 @@ function SlotPanel() {
           panels.push(<ColorPanel key={picker.key} picker={picker} />);
       }
     } else if (under && profile[under]) {
-      panels.push(<ColorPanel key={under} picker={{ key: under, label: 'Underwear colour' }} />);
+      panels.push(
+        <ColorPanel key={under} picker={{ key: under, label: t('characters.underwearColour') }} />,
+      );
     }
     const { inner } = def;
     if (inner) {
@@ -209,6 +215,7 @@ function SlotPanel() {
 /** One line of tabs (down the side on desktop), each as wide as the longest slot name. */
 function Tabs() {
   const { renderer, profile, tab, setTab, phone } = useStudio();
+  const { locale } = useT();
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = list.current;
@@ -234,24 +241,24 @@ function Tabs() {
     const chosen = el?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!el || !chosen) return;
     const r = chosen.getBoundingClientRect();
-    const t = el.getBoundingClientRect();
+    const tr = el.getBoundingClientRect();
     // keep the strip's scroll padding (phones) clear of the chosen tab
     const pad = parseFloat(getComputedStyle(el).scrollPaddingInlineStart) || 0;
-    if (r.left < t.left + pad) el.scrollLeft += r.left - t.left - pad;
-    else if (r.right > t.right - pad) el.scrollLeft += r.right - t.right + pad;
+    if (r.left < tr.left + pad) el.scrollLeft += r.left - tr.left - pad;
+    else if (r.right > tr.right - pad) el.scrollLeft += r.right - tr.right + pad;
   }, [tab, phone]);
   return (
     <div className="chv-tabs" role="tablist" ref={list}>
-      {TABS.map((t) => (
+      {TABS.map((tabDef) => (
         <button
-          key={t.key}
+          key={tabDef.key}
           type="button"
           role="tab"
-          aria-selected={tab === t.key}
-          onClick={() => setTab(t.key)}
+          aria-selected={tab === tabDef.key}
+          onClick={() => setTab(tabDef.key)}
         >
-          <b>{t.label}</b>
-          <span>{tabSummary(renderer.wardrobe, profile, t.key)}</span>
+          <b>{tabDef.label}</b>
+          <span>{tabSummary(renderer.wardrobe, profile, tabDef.key, locale)}</span>
         </button>
       ))}
     </div>
@@ -260,8 +267,9 @@ function Tabs() {
 
 export function Wardrobe() {
   const { editor } = useStudio();
+  const { t } = useT();
   return (
-    <section className="chv-box chv-wardrobe" aria-label="Wardrobe">
+    <section className="chv-box chv-wardrobe" aria-label={t('characters.wardrobeAriaLabel')}>
       {editor ? (
         <PixelEditor />
       ) : (

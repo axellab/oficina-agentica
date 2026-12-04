@@ -4,13 +4,14 @@ import type { CSSProperties } from 'react';
 import { useEffect, useRef } from 'react';
 
 import {
-  MOBILE_PASTE_PROMPT,
+  mobilePastePrompt,
   TERMINAL_FONT_FAMILY,
   TERMINAL_FONT_SIZE_PX,
   TERMINAL_RESIZE_DEBOUNCE_MS,
   TERMINAL_SCROLLBACK_LINES,
   TERMINAL_THEME,
 } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import { readClipboardText } from '../terminal/clipboard.js';
 import { attachClipboardInput } from '../terminal/clipboardInput.js';
 import { attachFileSending } from '../terminal/fileSending.js';
@@ -60,6 +61,7 @@ export function TerminalPane({
   autoFocus = true,
   onRegisterInput,
 }: TerminalPaneProps) {
+  const { locale } = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -77,6 +79,10 @@ export function TerminalPane({
   // would dispose the terminal and reconnect the socket for nothing.
   const autoFocusRef = useRef(autoFocus);
   autoFocusRef.current = autoFocus;
+  // Read on each pill/status-line show, not just on mount: a live language
+  // toggle should relabel a pane's touch chrome without reconnecting it.
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -140,6 +146,7 @@ export function TerminalPane({
     // how Claude Code tells a dropped image from typed text.
     const files = attachFileSending(host, {
       agentId,
+      locale: () => localeRef.current,
       paste: (text) => term.paste(text),
       onDrop: () => term.focus(),
     });
@@ -150,6 +157,7 @@ export function TerminalPane({
     const detachTouch = attachTouchInput(term, host, {
       openLink,
       fallbackRowHeightPx: fontSizePx,
+      locale: () => localeRef.current,
       // Read inside the pill's click, which keeps the user activation iOS
       // requires; Safari may still show its paste callout the first time. A
       // no-op when that is dismissed (or the plain-http prompt) or the
@@ -158,7 +166,7 @@ export function TerminalPane({
       // turned that mode on — Claude Code has, and without the markers a
       // multiline paste would submit at its first newline.
       onPaste: () => {
-        void readClipboardText(MOBILE_PASTE_PROMPT).then((text) => {
+        void readClipboardText(mobilePastePrompt(localeRef.current)).then((text) => {
           if (text) term.paste(text);
         });
       },

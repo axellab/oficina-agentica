@@ -17,25 +17,34 @@ import {
   underOf,
 } from '../../../core/src/characters/slots.js';
 import { partLabel, type Wardrobe } from '../../../core/src/characters/wardrobe.js';
+import type { Locale } from '../../../core/src/i18n/locale.js';
 
 // ── Labels ─────────────────────────────────────────────────
 
 /** The line under each wardrobe tab's name: what the profile wears there. */
-export function tabSummary(w: Wardrobe, p: CharacterProfile, tab: TabKey): string {
+export function tabSummary(
+  w: Wardrobe,
+  p: CharacterProfile,
+  tab: TabKey,
+  locale: Locale = 'en',
+): string {
+  const es = locale === 'es';
   switch (tab) {
     case 'body':
-      return `Chest: ${partLabel(w, 'body', p.body)}`;
+      return `${es ? 'Pecho' : 'Chest'}: ${partLabel(w, 'body', p.body)}`;
     case 'eyes': {
       const { label } = eyeShape(p);
-      return p.colors?.eyes || p.colors?.lashes ? `${label}, recoloured` : label;
+      return p.colors?.eyes || p.colors?.lashes
+        ? `${label}, ${es ? 'recoloreado' : 'recoloured'}`
+        : label;
     }
     case 'acc': {
       const worn = ACCESSORIES.filter((a) => p[a.key]).length;
-      return worn ? `${worn} worn` : 'None';
+      return worn ? `${worn} ${es ? 'puestos' : 'worn'}` : es ? 'Ninguno' : 'None';
     }
     default: {
       const under = underOf(tab);
-      if (!p[tab] && under && p[under]) return 'Underwear';
+      if (!p[tab] && under && p[under]) return es ? 'Ropa interior' : 'Underwear';
       const { inner } = TABS.find((t) => t.key === tab)!;
       const worn = partLabel(w, tab, p[tab]);
       return inner && p[inner] ? `${worn}, ${partLabel(w, inner, p[inner])}` : worn;

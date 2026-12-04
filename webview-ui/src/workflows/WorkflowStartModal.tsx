@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import { MAX_WORKFLOW_REQUEST_CHARS } from '../../../core/src/workflows.js';
 import { Button } from '../components/ui/Button.js';
 import { Modal } from '../components/ui/Modal.js';
 import { PixelText } from '../components/ui/PixelText.js';
 import { WORKFLOW_REQUEST_ROWS } from '../constants.js';
+import { useT } from '../i18n/I18nContext.js';
 import type { WorkflowAsking } from './useWorkflowStart.js';
 import { numberedStages, requestProblem, stageMarksTitle } from './workflowView.js';
+
+/** "Runs in X, led by Y with a Crew: ..." in natural word order per locale. */
+function runsWhereLine(locale: Locale, directoryName: string, leadRoleName: string): string {
+  return locale === 'es'
+    ? `Corre en ${directoryName}, liderado por ${leadRoleName} con un Crew: los agentes que cada etapa necesita se lanzan sobre la marcha, y trabajan juntos sin pedirte permiso.`
+    : `Runs in ${directoryName}, led by ${leadRoleName} with a Crew: the agents each stage needs are launched as it goes, and work together without asking you.`;
+}
 
 interface WorkflowStartModalProps {
   /** The Workflow picked in the drawer and the Directory pressed; null while shut. */
@@ -24,6 +33,7 @@ interface WorkflowStartModalProps {
  * top level, so both shells show it.
  */
 export function WorkflowStartModal({ asking, onSubmit, onClose }: WorkflowStartModalProps) {
+  const { t } = useT();
   // Keep the last one on screen while the dialog drops away.
   const last = useRef(asking);
   if (asking) last.current = asking;
@@ -33,7 +43,7 @@ export function WorkflowStartModal({ asking, onSubmit, onClose }: WorkflowStartM
     <Modal
       isOpen={asking !== null}
       onClose={onClose}
-      title={shown?.workflow.name ?? 'Workflow'}
+      title={shown?.workflow.name ?? t('workflows.workflow')}
       className="w-[min(440px,100%)]"
     >
       {shown && (
@@ -58,6 +68,7 @@ function RequestForm({
   onSubmit: (request: string) => void;
   onClose: () => void;
 }) {
+  const { t, locale } = useT();
   const { workflow, directory } = asking;
   const [request, setRequest] = useState('');
   const [tried, setTried] = useState(false);
@@ -67,7 +78,7 @@ function RequestForm({
     inputRef.current?.focus();
   }, []);
 
-  const problem = requestProblem(request);
+  const problem = requestProblem(request, locale);
   const submit = () => {
     setTried(true);
     if (problem) return;
@@ -78,8 +89,11 @@ function RequestForm({
     <div data-testid="workflow-start-modal" className="flex flex-col gap-8 px-10 py-4">
       {workflow.description && <p className="m-0 text-sm">{workflow.description}</p>}
       <p className="m-0 text-xs text-text-muted" data-testid="workflow-start-where">
-        Runs in {directory.name}, led by {workflow.leadRoleName || 'its lead'} with a Crew: the
-        agents each stage needs are launched as it goes, and work together without asking you.
+        {runsWhereLine(
+          locale,
+          directory.name,
+          workflow.leadRoleName || (locale === 'es' ? 'su líder' : 'its lead'),
+        )}
       </p>
 
       <ol
@@ -90,7 +104,7 @@ function RequestForm({
           <li
             key={stage.id}
             className="flex items-baseline gap-8 min-w-0"
-            title={stageMarksTitle(stage)}
+            title={stageMarksTitle(stage, locale)}
             data-stage-id={stage.id}
           >
             <span className="shrink-0 w-12 text-text-muted">
@@ -100,7 +114,7 @@ function RequestForm({
             <span className="shrink-0 text-xs text-text-muted">{stage.roleName}</span>
             {stage.required && (
               <span className="shrink-0 text-xs text-warning" data-testid="workflow-start-required">
-                required
+                {t('workflows.required')}
               </span>
             )}
             {stage.check && (
@@ -108,7 +122,7 @@ function RequestForm({
                 className="shrink-0 text-xs text-status-active"
                 data-testid="workflow-start-check"
               >
-                check: {stage.check}
+                {t('workflows.checkColon')} {stage.check}
               </span>
             )}
           </li>
@@ -116,13 +130,13 @@ function RequestForm({
       </ol>
 
       <label className="flex flex-col gap-2 text-xs text-text-muted">
-        Your request
+        {t('workflows.yourRequest')}
         <textarea
           ref={inputRef}
           data-testid="workflow-request-input"
           value={request}
           rows={WORKFLOW_REQUEST_ROWS}
-          placeholder="What do you need? Say it as you would to a colleague."
+          placeholder={t('workflows.requestPlaceholder')}
           onChange={(e) => setRequest(e.target.value)}
           onKeyDown={(e) => {
             // Enter writes a new line; with Ctrl or Cmd it starts the run.
@@ -149,10 +163,10 @@ function RequestForm({
 
       <div className="flex items-center justify-end gap-8 pt-4">
         <Button variant="default" size="sm" onClick={onClose}>
-          Cancel
+          {t('workflows.cancel')}
         </Button>
         <Button variant="accent" size="sm" data-testid="workflow-start" onClick={submit}>
-          Start
+          {t('workflows.start')}
         </Button>
       </div>
     </div>

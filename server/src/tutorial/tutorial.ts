@@ -21,6 +21,7 @@ import type { ServerMessage, TutorialStatus } from '../../../core/src/messages.j
 import type { SkillPackaging } from '../../../core/src/provider.js';
 import { tutorialQuest } from '../../../core/src/tutorial/quests.js';
 import type { AgentStateStore } from '../agentStateStore.js';
+import { getLocale } from '../i18n.js';
 import type { AgentMcpAccess } from '../mcp/officeMcp.js';
 import type { AgentLaunchOutcome } from '../mcp/officeOperations.js';
 import {
@@ -149,12 +150,13 @@ export class Tutorial {
     const where = this.deps.surface?.where();
     const reason = this.unavailableReason(where);
     const run = this.progress;
+    const locale = getLocale(this.deps.store.getAdapter());
     return {
       type: 'tutorialStatus',
       available: reason === null,
       ...(reason !== null ? { unavailableReason: reason } : {}),
-      headline: tutorialHeadline(),
-      disclosure: tutorialDisclosure(where?.ok ? where.directoryName : null),
+      headline: tutorialHeadline(locale),
+      disclosure: tutorialDisclosure(where?.ok ? where.directoryName : null, locale),
       ...(run
         ? {
             run: {
@@ -280,7 +282,9 @@ export class Tutorial {
       agentId: run.agentId,
       you,
       ...(you && skillName ? { skill: skillName } : {}),
-      ...(you && opts.brief ? { brief: tutorialBrief(this.name) } : {}),
+      ...(you && opts.brief
+        ? { brief: tutorialBrief(this.name, getLocale(this.deps.store.getAdapter())) }
+        : {}),
       finished: isTutorialFinished(run),
       quests: run.quests.map(({ id, state }) => {
         const quest = tutorialQuest(id);

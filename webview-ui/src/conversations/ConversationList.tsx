@@ -18,6 +18,7 @@ import {
   RECENT_CONVERSATIONS_COUNT,
 } from '../constants.js';
 import { prefersReducedMotion } from '../hooks/usePresence.js';
+import { useT } from '../i18n/I18nContext.js';
 import { transport } from '../transport/index.js';
 import { recentAcross } from './recent.js';
 import { timeAgo } from './timeAgo.js';
@@ -78,6 +79,7 @@ export function ConversationList({
   onSearch,
   onAddDirectory,
 }: ConversationListProps) {
+  const { t } = useT();
   /** What pressing a row does: a running one opens its agent, a past one resumes. */
   const press = (conversation: Conversation, directory: DirectoryConversations) => () =>
     conversation.agentId !== undefined
@@ -103,7 +105,9 @@ export function ConversationList({
 
   // flex-1 even while empty: whatever sits below the list stays at the bottom.
   if (list === null) {
-    return <p className="flex-1 m-0 px-10 py-8 text-sm text-text-muted">Loading…</p>;
+    return (
+      <p className="flex-1 m-0 px-10 py-8 text-sm text-text-muted">{t('conversations.loading')}</p>
+    );
   }
   if (list.directories.length === 0) return <NoDirectories onAdd={onAddDirectory} />;
   const recent = recentAcross(list.directories, RECENT_CONVERSATIONS_COUNT);
@@ -116,15 +120,17 @@ export function ConversationList({
           action={
             onSearch && recent.length > 0 ? (
               <TextButton testId="conversations-see-all" onPress={() => onSearch({})}>
-                See all
+                {t('conversations.seeAll')}
               </TextButton>
             ) : undefined
           }
         >
-          Recent
+          {t('conversations.recent')}
         </SectionHeading>
         {recent.length === 0 ? (
-          <p className="m-0 px-10 py-2 text-xs text-text-muted">No conversations</p>
+          <p className="m-0 px-10 py-2 text-xs text-text-muted">
+            {t('conversations.noConversations')}
+          </p>
         ) : (
           recent.map(({ conversation, directory }) => (
             <ConversationRow
@@ -139,7 +145,7 @@ export function ConversationList({
           ))
         )}
       </section>
-      <SectionHeading>By Directory</SectionHeading>
+      <SectionHeading>{t('conversations.byDirectory')}</SectionHeading>
       {list.directories.map((directory) => (
         <DirectorySection
           key={directory.path}
@@ -166,6 +172,7 @@ export function ConversationList({
 
 /** Looks like a search field; pressing it opens the search (ConversationSearch). */
 function SearchField({ onPress, roomy }: { onPress: () => void; roomy: boolean }) {
+  const { t } = useT();
   return (
     <div className="px-8 pt-8">
       <button
@@ -175,7 +182,7 @@ function SearchField({ onPress, roomy }: { onPress: () => void; roomy: boolean }
         className={`w-full flex items-center gap-6 px-6 ${roomy ? 'py-6' : 'py-3'} bg-bg-dark border-2 border-border rounded-none cursor-text text-left text-sm text-text-muted hover:border-accent`}
       >
         <PixelIcon name="search" scale={1} />
-        Search conversations
+        {t('conversations.searchConversations')}
       </button>
     </div>
   );
@@ -266,6 +273,7 @@ function DirectorySection({
   onShowMore,
   onSearch,
 }: SectionProps) {
+  const { t } = useT();
   // Open: ask for its Worktrees, and again whenever an agent arrives, leaves
   // or moves (a launch into a new Worktree, a Claude Code worktree entered:
   // those are found only on asking; ours also arrive as broadcasts when the
@@ -320,7 +328,7 @@ function DirectorySection({
         {/* A rule along the bottom: where its drawer ends. */}
         {directory.conversations.length === 0 ? (
           <p className="m-0 px-10 py-4 border-b-2 border-border text-xs text-text-muted">
-            No conversations
+            {t('conversations.noConversations')}
           </p>
         ) : (
           <div className="py-2 border-b-2 border-border">
@@ -338,14 +346,14 @@ function DirectorySection({
               <div className="flex items-center justify-between gap-8 pl-8 pr-6 pt-2 pb-2">
                 {directory.more ? (
                   <TextButton testId="conversations-show-more" onPress={onShowMore}>
-                    {`Show ${CONVERSATIONS_SHOW_MORE_STEP} more`}
+                    {`${t('conversations.showMorePrefix')} ${CONVERSATIONS_SHOW_MORE_STEP} ${t('conversations.showMoreSuffix')}`}
                   </TextButton>
                 ) : (
                   <span />
                 )}
                 {onSearch && (
                   <TextButton testId="conversations-directory-search" onPress={onSearch}>
-                    See all
+                    {t('conversations.seeAll')}
                   </TextButton>
                 )}
               </div>
@@ -436,6 +444,7 @@ export interface RowProps {
 }
 
 export function ConversationRow({ conversation, where, onPress, statusFor, now, roomy }: RowProps) {
+  const { t } = useT();
   const { title, updatedAt, palette, repeat, agentId, worktree } = conversation;
   const status = agentId !== undefined ? statusFor(agentId) : null;
   return (
@@ -443,7 +452,11 @@ export function ConversationRow({ conversation, where, onPress, statusFor, now, 
       type="button"
       data-testid="conversation-row"
       onClick={onPress}
-      title={agentId !== undefined ? `Go to "${title}"` : `Resume "${title}"`}
+      title={
+        agentId !== undefined
+          ? `${t('conversations.goTo')} "${title}"`
+          : `${t('conversations.resume')} "${title}"`
+      }
       className={`w-full flex items-center gap-8 px-10 ${roomy ? 'py-8' : where || worktree ? 'py-3' : 'py-5'} bg-transparent border-none rounded-none cursor-pointer text-left text-text hover:bg-btn-bg`}
     >
       <span className="shrink-0 flex" style={{ width: MUGSHOT_CROP_SIDE_PX }}>
@@ -472,7 +485,7 @@ export function ConversationRow({ conversation, where, onPress, statusFor, now, 
             {worktree && (
               <span
                 data-testid="conversation-worktree"
-                title={`Worktree ${worktree.branch}`}
+                title={`${t('conversations.worktreeWord')} ${worktree.branch}`}
                 className="min-w-0 flex items-center gap-2"
               >
                 <span className="shrink-0 flex">
@@ -514,11 +527,12 @@ interface RowTrailProps {
  * as a round dot (a square one reads as a stop button); else how long ago.
  */
 function RowTrail({ running, status, at, now, push = false, testId }: RowTrailProps) {
+  const { t, locale } = useT();
   if (running) {
     return (
       <span
         data-testid={testId}
-        aria-label={status ?? 'running'}
+        aria-label={status ?? t('conversations.running')}
         className={`shrink-0 flex ${push ? 'ml-auto ' : ''}mx-4 ${status ? STATUS_DOT[status] : 'text-text-muted'}`}
       >
         <PixelIcon name="dot" scale={1} />
@@ -528,7 +542,7 @@ function RowTrail({ running, status, at, now, push = false, testId }: RowTrailPr
   if (at === undefined) return null;
   return (
     <PixelText
-      text={timeAgo(at, now)}
+      text={timeAgo(at, now, locale)}
       smaller
       className={`shrink-0 ${push ? 'ml-auto ' : ''}text-xs text-text-muted`}
     />
@@ -537,15 +551,16 @@ function RowTrail({ running, status, at, now, push = false, testId }: RowTrailPr
 
 /** No Directory yet: what the list would hold, and the way to get there. */
 function NoDirectories({ onAdd }: { onAdd?: () => void }) {
+  const { t } = useT();
   return (
     <div
       data-testid="conversations-empty"
       className="flex-1 flex flex-col items-center justify-center gap-6 px-20 pb-40 text-center"
     >
       <PixelIcon name="history" scale={3} className="mb-4 text-text-muted opacity-50" />
-      <p className="m-0 text-base text-text">No history yet</p>
+      <p className="m-0 text-base text-text">{t('conversations.noHistoryYet')}</p>
       <p className="m-0 text-sm text-text-muted leading-snug">
-        The conversations with your agents will show up here.
+        {t('conversations.historyEmptyBody')}
       </p>
       {onAdd && (
         // Outlined, quiet: the panel's border colour, no accent.
@@ -557,7 +572,7 @@ function NoDirectories({ onAdd }: { onAdd?: () => void }) {
           <span className="inline-flex items-center gap-8">
             {/* The pixel font's capitals sit low: the icon comes down a pixel to them. */}
             <PixelIcon name="plus" style={{ translate: '0 1px' }} />
-            Add Directory
+            {t('conversations.addDirectory')}
           </span>
         </Button>
       )}

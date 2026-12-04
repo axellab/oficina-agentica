@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import type { WorktreeSummary } from '../../../core/src/messages.js';
 import type { TabStatus } from '../components/AgentCard.js';
 import { CharacterMugShot } from '../components/CharacterMugShot.js';
@@ -10,6 +11,7 @@ import type { PixelIconName } from '../components/ui/pixelIcons.js';
 import { WorktreeChoices } from '../components/WorktreeDecisionDialog.js';
 import { MUGSHOT_CROP_SIDE_PX, WORKTREE_ROW_BUTTON_PX } from '../constants.js';
 import type { WorktreeDecisionError } from '../hooks/useExtensionMessages.js';
+import { useT } from '../i18n/I18nContext.js';
 import { transport } from '../transport/index.js';
 import {
   deleteNeedsConfirmation,
@@ -19,6 +21,18 @@ import {
   worktreeActions,
   worktreeStateLabel,
 } from '../worktrees/worktreeList.js';
+
+/** "Codex's" badge, or "CLI's" when nameless; natural word order per locale. */
+function cliBadge(locale: Locale, cliName: string | undefined): string {
+  if (!cliName) return locale === 'es' ? 'de la CLI' : "CLI's";
+  return locale === 'es' ? `de ${cliName}` : `${cliName}'s`;
+}
+
+/** "Made by Codex" / "Made by the CLI" tooltip, natural word order per locale. */
+function madeByTitle(locale: Locale, cliName: string | undefined): string {
+  if (!cliName) return locale === 'es' ? 'Hecho por la CLI' : 'Made by the CLI';
+  return locale === 'es' ? `Hecho por ${cliName}` : `Made by ${cliName}`;
+}
 
 /** What the conversation list needs to show each Directory's Worktrees. */
 export interface WorktreesListing {
@@ -50,16 +64,23 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 /** The row's inline removal, by action: its icon, tooltip and test id. */
 const REMOVAL_LOOKS: Record<
   'remove' | 'deleteBranch',
-  { icon: PixelIconName; title: (worktree: WorktreeSummary) => string; testId: string }
+  {
+    icon: PixelIconName;
+    title: (worktree: WorktreeSummary, t: (key: string) => string) => string;
+    testId: string;
+  }
 > = {
   remove: {
     icon: 'trash',
-    title: (w) => (w.owner === 'cli' ? 'Remove its folder and branch' : 'Remove its folder'),
+    title: (w, t) =>
+      w.owner === 'cli'
+        ? t('conversations.removeFolderAndBranch')
+        : t('conversations.removeFolder'),
     testId: 'worktree-remove',
   },
   deleteBranch: {
     icon: 'trash',
-    title: () => 'Delete its branch',
+    title: (_w, t) => t('conversations.deleteItsBranch'),
     testId: 'worktree-delete-branch',
   },
 };
@@ -82,6 +103,7 @@ export function WorktreeList({
   statusFor,
   roomy,
 }: WorktreeListProps) {
+  const { t, locale } = useT();
   // The row whose removal is being confirmed under it: a parked branch's
   // delete, a Claude Code worktree's remove, or ours with uncommitted files
   // (save or discard them, as the leave dialog would ask).
@@ -119,14 +141,14 @@ export function WorktreeList({
   return (
     <div data-testid="worktree-list" className="py-2 border-b-2 border-border">
       <h4 className="m-0 px-10 pt-4 pb-2 text-2xs font-normal tracking-wider uppercase text-text-muted">
-        Worktrees
+        {t('directoryModal.worktrees')}
       </h4>
       {worktrees.map((worktree) => {
         const actions = worktreeActions(worktree);
         const removal = actions.find(
           (a): a is 'remove' | 'deleteBranch' => a === 'remove' || a === 'deleteBranch',
         );
-        const press = pressOf(actions, worktree, directoryPath, onOpenAgent, onResume);
+        const press = pressOf(actions, worktree, directoryPath, onOpenAgent, onResume, t);
         const errorHere =
           error && error.directoryPath === directoryPath && error.name === worktree.name
             ? error.reason
@@ -135,10 +157,16 @@ export function WorktreeList({
           worktreeStateLabel(worktree),
           ...(worktree.sizeBytes > 0 ? [formatSize(worktree.sizeBytes)] : []),
           ...(worktree.uncommittedFiles > 0
-            ? [count(worktree.uncommittedFiles, 'change', 'changes')]
+            ? [
+                count(
+                  worktree.uncommittedFiles,
+                  t('conversations.change'),
+                  t('conversations.changes'),
+                ),
+              ]
             : []),
           ...(worktree.uniqueCommits > 0
-            ? [count(worktree.uniqueCommits, 'commit', 'commits')]
+            ? [count(worktree.uniqueCommits, t('conversations.commit'), t('conversations.commits'))]
             : []),
         ];
         const body = (
@@ -175,9 +203,9 @@ export function WorktreeList({
                 {worktree.owner === 'cli' && (
                   <span
                     className="shrink-0 px-4 text-2xs text-text-muted border-2 border-border whitespace-nowrap"
-                    title={cliName ? `Made by ${cliName}` : 'Made by the CLI'}
+                    title={madeByTitle(locale, cliName)}
                   >
-                    {cliName ? `${cliName}'s` : "CLI's"}
+                    {cliBadge(locale, cliName)}
                   </span>
                 )}
               </span>
@@ -216,8 +244,8 @@ export function WorktreeList({
                 <button
                   type="button"
                   data-testid={REMOVAL_LOOKS[removal].testId}
-                  aria-label={`${REMOVAL_LOOKS[removal].title(worktree)}: ${worktree.branch}`}
-                  title={REMOVAL_LOOKS[removal].title(worktree)}
+                  aria-label={`${REMOVAL_LOOKS[removal].title(worktree, t)}: ${worktree.branch}`}
+                  title={REMOVAL_LOOKS[removal].title(worktree, t)}
                   onClick={() => askOrDecide(worktree, removal)}
                   className="shrink-0 flex items-center justify-center p-0 bg-bg border-2 border-border rounded-none shadow-pixel cursor-pointer leading-none text-text-muted hover:text-danger"
                   style={{ width: WORKTREE_ROW_BUTTON_PX, height: WORKTREE_ROW_BUTTON_PX }}
@@ -242,8 +270,8 @@ export function WorktreeList({
                       <p className="m-0 text-xs text-text-muted">
                         <Count
                           n={worktree.uncommittedFiles}
-                          one="uncommitted file"
-                          many="uncommitted files"
+                          one={t('conversations.uncommittedFile')}
+                          many={t('conversations.uncommittedFiles')}
                         />
                       </p>
                     }
@@ -260,31 +288,42 @@ export function WorktreeList({
                   <p className="m-0 text-xs break-words">
                     {confirming.choice === 'deleteBranch' ? (
                       <>
-                        Delete {worktree.branch} and{' '}
-                        <Count n={worktree.uniqueCommits} one="commit" many="commits" /> merged
-                        nowhere else?
+                        {t('conversations.deleteWord')} {worktree.branch} {t('conversations.and')}{' '}
+                        <Count
+                          n={worktree.uniqueCommits}
+                          one={t('conversations.commit')}
+                          many={t('conversations.commits')}
+                        />{' '}
+                        {t('conversations.mergedNowhereElseQuestion')}
                       </>
                     ) : (
                       <>
-                        Remove the folder and branch {worktree.branch}, losing{' '}
+                        {t('conversations.removeFolderAndBranchQuestionPrefix')} {worktree.branch},{' '}
+                        {t('conversations.losing')}{' '}
                         {worktree.uncommittedFiles > 0 && (
                           <Count
                             n={worktree.uncommittedFiles}
-                            one="uncommitted file"
-                            many="uncommitted files"
+                            one={t('conversations.uncommittedFile')}
+                            many={t('conversations.uncommittedFiles')}
                           />
                         )}
-                        {worktree.uncommittedFiles > 0 && worktree.uniqueCommits > 0 && ' and '}
+                        {worktree.uncommittedFiles > 0 &&
+                          worktree.uniqueCommits > 0 &&
+                          ` ${t('conversations.and')} `}
                         {worktree.uniqueCommits > 0 && (
-                          <Count n={worktree.uniqueCommits} one="commit" many="commits" />
+                          <Count
+                            n={worktree.uniqueCommits}
+                            one={t('conversations.commit')}
+                            many={t('conversations.commits')}
+                          />
                         )}{' '}
-                        for good?
+                        {t('conversations.forGoodQuestion')}
                       </>
                     )}
                   </p>
                   <div className="flex gap-4 justify-end flex-wrap">
                     <Button variant="default" size="sm" onClick={() => setConfirming(null)}>
-                      Back
+                      {t('worktreeDialogs.back')}
                     </Button>
                     <Button
                       variant="default"
@@ -293,7 +332,9 @@ export function WorktreeList({
                       data-testid="worktree-confirm-delete"
                       onClick={() => decide(worktree, confirming.choice)}
                     >
-                      {confirming.choice === 'deleteBranch' ? 'Delete branch' : 'Remove'}
+                      {confirming.choice === 'deleteBranch'
+                        ? t('conversations.deleteBranchWord')
+                        : t('conversations.removeWord')}
                     </Button>
                   </div>
                 </div>
@@ -316,9 +357,10 @@ function Count({ n, one, many }: { n: number; one: string; many: string }) {
 
 /** A running row's dot, its agent card's status colour (as a conversation's). */
 function RunningDot({ status }: { status: TabStatus | null }) {
+  const { t } = useT();
   return (
     <span
-      aria-label={status ?? 'running'}
+      aria-label={status ?? t('conversations.running')}
       className={`shrink-0 flex mx-4 ${status ? STATUS_DOT[status] : 'text-text-muted'}`}
     >
       <PixelIcon name="dot" scale={1} />
@@ -334,12 +376,13 @@ function pressOf(
   directoryPath: string,
   onOpenAgent: (agentId: number) => void,
   onResume: (sessionId: string, directoryPath: string) => void,
+  t: (key: string) => string,
 ): { run: () => void; title: string; testId: string } | null {
   if (actions.includes('open') && worktree.agentId !== undefined) {
     const agentId = worktree.agentId;
     return {
       run: () => onOpenAgent(agentId),
-      title: `Go to the agent in ${worktree.branch}`,
+      title: `${t('conversations.goToAgentIn')} ${worktree.branch}`,
       testId: 'worktree-open',
     };
   }
@@ -347,7 +390,7 @@ function pressOf(
     const sessionId = worktree.latestSessionId;
     return {
       run: () => onResume(sessionId, directoryPath),
-      title: `Resume the latest conversation in ${worktree.branch}`,
+      title: `${t('conversations.resumeLatestIn')} ${worktree.branch}`,
       testId: 'worktree-resume',
     };
   }

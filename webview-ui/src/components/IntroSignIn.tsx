@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useT } from '../i18n/I18nContext.js';
 import type { CliSignInControls } from '../signIn/useCliSignIn.js';
 import { IntroOption, IntroOptionLink, IntroOptions } from './IntroOptions.js';
 import { IntroBelowSlot } from './introOptionsSlot.js';
@@ -26,6 +27,7 @@ interface IntroSignInProps {
  * over them the code bar while a sign-in waits for its code.
  */
 export function IntroSignIn({ signIn, say, onContinue }: IntroSignInProps) {
+  const { t } = useT();
   const { status, pending, onHost, check, start, submitCode } = signIn;
   const below = useContext(IntroBelowSlot);
   const [code, setCode] = useState('');
@@ -77,20 +79,14 @@ export function IntroSignIn({ signIn, say, onContinue }: IntroSignInProps) {
   useSay(
     say,
     status === undefined
-      ? ['Checking whether Claude Code is signed in...']
+      ? [t('intro.checkingSignedIn')]
       : signedIn
         ? started
-          ? ['Claude Code is signed in. On we go!']
+          ? [t('intro.signedInOnWeGo')]
           : []
         : url
-          ? [
-              status.openedOnHost
-                ? "I opened Claude's sign-in page in your browser. Press Authorize there and I'll take it from here."
-                : "Press authorize on Claude's sign-in page, then paste the code it gives you here.",
-            ]
-          : [
-              "It seems this computer isn't signed in to Claude Code yet. Sign in and I'll show you the rest!",
-            ],
+          ? [status.openedOnHost ? t('intro.openedSignInPage') : t('intro.pressAuthorize')]
+          : [t('intro.notSignedInYet')],
   );
   return (
     <>
@@ -101,8 +97,8 @@ export function IntroSignIn({ signIn, say, onContinue }: IntroSignInProps) {
           <input
             type="text"
             value={code}
-            aria-label="Sign-in code"
-            placeholder="Paste the code from the sign-in page"
+            aria-label={t('intro.signInCodeAriaLabel')}
+            placeholder={t('intro.pasteCodePlaceholder')}
             autoComplete="off"
             spellCheck={false}
             data-testid="intro-sign-in-code"
@@ -118,7 +114,7 @@ export function IntroSignIn({ signIn, say, onContinue }: IntroSignInProps) {
             disabled={pending || !code.trim()}
             onClick={submit}
           >
-            {pending ? 'Checking...' : 'Finish'}
+            {pending ? t('intro.checkingEllipsis') : t('intro.finish')}
           </Button>
         </div>
       ) : (
@@ -142,10 +138,10 @@ export function IntroSignIn({ signIn, say, onContinue }: IntroSignInProps) {
         {url ? (
           <>
             <IntroOptionLink href={url} data-testid="intro-sign-in-link">
-              Open Sign-In Page
+              {t('intro.openSignInPage')}
             </IntroOptionLink>
             <IntroOption disabled={pending} onClick={() => begin('subscription')}>
-              Start Over
+              {t('intro.startOver')}
             </IntroOption>
           </>
         ) : (
@@ -156,13 +152,13 @@ export function IntroSignIn({ signIn, say, onContinue }: IntroSignInProps) {
               data-testid="intro-sign-in-start"
               onClick={() => begin('subscription')}
             >
-              {starting ? 'Starting...' : 'Sign In'}
+              {starting ? t('intro.starting') : t('intro.signIn')}
             </IntroOption>
             <IntroOption disabled={status === undefined || pending} onClick={() => begin('api')}>
-              Use API Account
+              {t('intro.useApiAccount')}
             </IntroOption>
             <IntroOption disabled={status === undefined || pending} onClick={check}>
-              Check Again
+              {t('intro.checkAgain')}
             </IntroOption>
           </>
         )}

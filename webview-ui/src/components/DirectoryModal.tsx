@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import type { DirectoryCharacterOrder, WorktreeBase } from '../../../core/src/messages.js';
 import type { Directory } from '../hooks/useExtensionMessages.js';
+import { useT } from '../i18n/I18nContext.js';
 import { DirectoryCharactersField } from './DirectoryCharactersField.js';
 import { Button } from './ui/Button.js';
 import { Modal } from './ui/Modal.js';
@@ -23,16 +24,16 @@ export interface DirectoryModalValues {
 }
 
 /** The Worktree base choices, as the modal names them. */
-const WORKTREE_BASES: Array<{ value: WorktreeBase; label: string; title: string }> = [
+const WORKTREE_BASES: Array<{ value: WorktreeBase; labelKey: string; titleKey: string }> = [
   {
     value: 'head',
-    label: 'Current commit',
-    title: "Start from the main checkout's current commit (unpushed work included)",
+    labelKey: 'directoryModal.baseHeadLabel',
+    titleKey: 'directoryModal.baseHeadTitle',
   },
   {
     value: 'fresh',
-    label: 'Latest from origin',
-    title: 'Fetch origin and start from its default branch (the current commit if that fails)',
+    labelKey: 'directoryModal.baseFreshLabel',
+    titleKey: 'directoryModal.baseFreshTitle',
   },
 ];
 
@@ -80,6 +81,7 @@ export function DirectoryModal({
   onDelete,
   onClose,
 }: DirectoryModalProps) {
+  const { t } = useT();
   const [name, setName] = useState('');
   const [path, setPath] = useState('');
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
@@ -154,7 +156,7 @@ export function DirectoryModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={editing ? 'Edit Directory' : 'Add Directory'}
+      title={editing ? t('directoryModal.editTitle') : t('directoryModal.addTitle')}
       // Wider minimum than Modal's so path suggestions get room, still
       // yielding via min() on narrow screens — a phone gets the full width
       // (minus Modal's margin padding), a desktop only this floor.
@@ -166,29 +168,29 @@ export function DirectoryModal({
         onKeyDown={handleKeyDown}
       >
         <label className="flex flex-col gap-2 text-xs text-text-muted">
-          Name
+          {t('directoryModal.name')}
           <input
             type="text"
             value={name}
             autoFocus
-            placeholder="Project name"
+            placeholder={t('directoryModal.projectNamePlaceholder')}
             onChange={(e) => setName(e.target.value)}
             className="text-sm py-2 px-4 bg-bg border-2 border-border rounded-none text-text"
           />
         </label>
         <label className="flex flex-col gap-2 text-xs text-text-muted">
-          Path
+          {t('directoryModal.path')}
           <input
             type="text"
             value={path}
-            placeholder="~/code/my-project"
+            placeholder={t('directoryModal.pathPlaceholder')}
             onChange={(e) => setPath(e.target.value)}
             className="text-sm py-2 px-4 bg-bg border-2 border-border rounded-none text-text"
           />
         </label>
         {suggestions.length > 0 && (
           <div data-testid="directory-suggestions" className="flex flex-col gap-2">
-            <span className="text-xs text-text-muted">Recent working directories</span>
+            <span className="text-xs text-text-muted">{t('directoryModal.recentDirectories')}</span>
             <div className="flex flex-col max-h-160 overflow-y-auto pixel-scrollbar">
               {suggestions.map((suggestion) => (
                 // shrink-0 is what keeps the list scrollable rather than
@@ -211,7 +213,7 @@ export function DirectoryModal({
           <div data-testid="directory-areas" className="flex flex-col gap-2">
             {/* The same Directory→Area mapping the layout editor writes: agents
                 launched here prefer seats inside the Areas ticked below. */}
-            <span className="text-xs text-text-muted">Areas</span>
+            <span className="text-xs text-text-muted">{t('directoryModal.areas')}</span>
             <div className="flex flex-wrap gap-4">
               {areas.map((label) => {
                 const selected = selectedAreas.includes(label);
@@ -252,15 +254,19 @@ export function DirectoryModal({
             onClick={() => setWorktreesOpen((open) => !open)}
             className="self-start flex items-center gap-4 p-0 bg-transparent border-none rounded-none cursor-pointer text-xs text-text-muted hover:text-text"
           >
-            Worktrees
+            {t('directoryModal.worktrees')}
             <PixelIcon name={worktreesOpen ? 'down' : 'next'} scale={1} />
           </button>
           {worktreesOpen && (
             <div className="flex flex-col gap-6 pl-8 border-l-2 border-border">
               {offersOrigin && (
                 <div className="flex flex-col gap-2">
-                  <span className="text-xs text-text-muted">Default base</span>
-                  <div className="flex flex-wrap gap-4" role="radiogroup" aria-label="Default base">
+                  <span className="text-xs text-text-muted">{t('directoryModal.defaultBase')}</span>
+                  <div
+                    className="flex flex-wrap gap-4"
+                    role="radiogroup"
+                    aria-label={t('directoryModal.defaultBase')}
+                  >
                     {WORKTREE_BASES.map((base) => {
                       const selected = worktreeBase === base.value;
                       return (
@@ -268,7 +274,7 @@ export function DirectoryModal({
                           key={base.value}
                           role="radio"
                           aria-checked={selected}
-                          title={base.title}
+                          title={t(base.titleKey)}
                           onClick={() => setWorktreeBase(base.value)}
                           className={`text-sm py-2 px-4 border-2 rounded-none cursor-pointer ${
                             selected
@@ -276,7 +282,7 @@ export function DirectoryModal({
                               : 'bg-transparent border-border text-text-muted hover:text-text'
                           }`}
                         >
-                          {base.label}
+                          {t(base.labelKey)}
                         </button>
                       );
                     })}
@@ -284,18 +290,17 @@ export function DirectoryModal({
                 </div>
               )}
               <label className="flex flex-col gap-2 text-xs text-text-muted">
-                Branch prefix
+                {t('directoryModal.branchPrefix')}
                 <input
                   type="text"
                   value={worktreeBranchPrefix}
-                  placeholder="e.g. feature/"
+                  placeholder={t('directoryModal.branchPrefixPlaceholder')}
                   onChange={(e) => setWorktreeBranchPrefix(e.target.value)}
                   className="text-sm py-2 px-4 bg-bg border-2 border-border rounded-none text-text"
                 />
               </label>
               <span className="text-2xs text-text-muted leading-tight">
-                Gitignored files listed in .worktreeinclude are copied in; folders in Claude Code's
-                worktree.symlinkDirectories are linked.
+                {t('directoryModal.worktreeIncludeNote')}
               </span>
             </div>
           )}
@@ -310,17 +315,17 @@ export function DirectoryModal({
               it keep running, so this needs no confirmation step. */}
           {editing ? (
             <Button variant="ghost" size="sm" className="text-danger!" onClick={onDelete}>
-              Delete
+              {t('directoryModal.delete')}
             </Button>
           ) : (
             <span />
           )}
           <span className="flex items-center gap-8">
             <Button variant="default" size="sm" onClick={onClose}>
-              Cancel
+              {t('directoryModal.cancel')}
             </Button>
             <Button variant="accent" size="sm" onClick={submit}>
-              Save
+              {t('directoryModal.save')}
             </Button>
           </span>
         </div>

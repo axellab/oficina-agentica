@@ -1,3 +1,4 @@
+import type { Locale } from '../../core/src/i18n/locale.js';
 import type { RoleColor } from '../../core/src/messages.js';
 import type { ColorValue } from './components/ui/types.js';
 
@@ -294,7 +295,9 @@ export const FURNITURE_LABEL_SELECTOR = '[data-testid="furniture-label"]';
 export const PC_DIRECTORY_SELECTOR_GAP_PX = 8;
 /** A PC shell's card draws its furniture in this state: a shell means the PC is on. */
 export const PC_SHELL_CARD_STATE = 'on';
-/** How a Furniture label names an agent that has no Nickname, character name or Directory. */
+/** How a Furniture label names an agent that has no Nickname, character name or Directory.
+ *  Plain English: its one caller (piecesController.ts) is outside React, with no locale
+ *  to read — not worth plumbing a Locale through OfficeState for this one fallback. */
 export const UNNAMED_AGENT_LABEL = 'An agent';
 /** The Intro's dialog box: its width cap (CSS px), the gap kept from the
  *  office's sides and from its foot (clear of the toolbar and the radio there), and the gap between it and the menu box above. */
@@ -747,7 +750,9 @@ export const MOBILE_TRACKPAD = {
 export const MOBILE_TRACKPAD_NUDGE_MS = 90;
 /** The Paste pill's prompt where script can't read the clipboard (plain-http
  *  origins): the user pastes into the native field instead. */
-export const MOBILE_PASTE_PROMPT = 'Paste into the terminal:';
+export function mobilePastePrompt(locale: Locale = 'en'): string {
+  return locale === 'es' ? 'Pega en la terminal:' : 'Paste into the terminal:';
+}
 /** How long a failed file send stays written over the terminal pane. */
 export const TERMINAL_FILE_STATUS_MS = 5000;
 /** visualViewport.height within this many px of innerHeight = nothing to

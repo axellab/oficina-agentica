@@ -32,6 +32,7 @@ import { paintPickCanvas } from '../../components/ui/pickCanvas.js';
 import { PixelInputText } from '../../components/ui/PixelInputText.js';
 import { PixelText } from '../../components/ui/PixelText.js';
 import { CHARACTER_HEX_INSET_PX } from '../../constants.js';
+import { useT } from '../../i18n/I18nContext.js';
 import { offeredParts } from '../items.js';
 import { useStudio } from './studio.js';
 
@@ -82,6 +83,7 @@ function Picker({
   gray: boolean;
 }) {
   const { renderer, profile, edit } = useStudio();
+  const { t } = useT();
   const square = useRef<HTMLCanvasElement>(null);
   const hueBar = useRef<HTMLCanvasElement>(null);
   const live = useRef(value);
@@ -144,8 +146,8 @@ function Picker({
           id={`${id}-sb`}
           tabIndex={0}
           role="slider"
-          aria-label={`${picker.label} saturation and brightness`}
-          aria-valuetext={`saturation ${value.s}, brightness ${value.b}`}
+          aria-label={`${picker.label} ${t('characters.saturationAndBrightness')}`}
+          aria-valuetext={`${t('characters.saturationWord')} ${value.s}, ${t('characters.brightnessWord')} ${value.b}`}
           onPick={(fx, fy) =>
             write({ s: valueAt('s', live.current, fx), b: valueAt('b', live.current, 1 - fy) })
           }
@@ -178,7 +180,7 @@ function Picker({
           id={`${id}-h`}
           tabIndex={0}
           role="slider"
-          aria-label={`${picker.label} hue`}
+          aria-label={`${picker.label} ${t('characters.hue')}`}
           aria-valuenow={value.h}
           onPick={(_fx, fy) => write({ h: valueAt('h', live.current, fy) })}
           onKeyDown={(e) => {
@@ -203,7 +205,7 @@ function Picker({
             // remounted whenever the worn colour changes, so it always starts from it
             key={hex}
             className="chv-pick-hex"
-            aria-label={`${picker.label} hex`}
+            aria-label={`${picker.label} ${t('characters.hex')}`}
             defaultValue={hex}
             maxLength={7}
             spellCheck={false}
@@ -220,14 +222,14 @@ function Picker({
             variant="inline"
             className="chv-check"
             checked={!!value.colorize}
-            title="Colorize sets an absolute hue and saturation instead of shifting the original colours"
+            title={t('characters.colorizeTitle')}
             onChange={toggleColorize}
-            label="Colorize"
+            label={t('characters.colorize')}
           />
         )}
       </div>
       <label className="chv-c-lab" htmlFor={`${id}-c`}>
-        Contrast
+        {t('characters.contrast')}
       </label>
       <output className="chv-c-out" htmlFor={`${id}-c`}>
         <PixelText text={String(value.c)} />
@@ -273,6 +275,7 @@ function ChoiceRow(props: {
 
 export function ColorPanel({ picker }: { picker: ColorPicker }) {
   const { renderer, profile, edit, pickerOpen, setPickerOpen, cast } = useStudio();
+  const { t } = useT();
   const key: ColorKey = picker.key;
   // gray clothes and hair nobody has coloured wear their default: that square reads as picked
   const fallback = profile.colors?.[key] ? null : renderer.defaultColor(profile, key);
@@ -304,7 +307,7 @@ export function ColorPanel({ picker }: { picker: ColorPicker }) {
   } else {
     // eyes, lashes and underwear: the art as drawn, then swatches fitted to the part's shading
     squares.push({
-      label: 'As drawn',
+      label: t('characters.asDrawn'),
       hex: renderer.wayHex(art, ZERO_COLOR),
       value: () => ZERO_COLOR,
       pressed: asDrawnPressed,
@@ -335,8 +338,8 @@ export function ColorPanel({ picker }: { picker: ColorPicker }) {
         <button
           type="button"
           className="chv-sw chv-wheel"
-          title="Custom colour"
-          aria-label={`${picker.label}: custom colour`}
+          title={t('characters.customColour')}
+          aria-label={`${picker.label}: ${t('characters.customColour')}`}
           aria-pressed={pickerOpen === key}
           onClick={() => setPickerOpen(pickerOpen === key ? null : key)}
         />
@@ -367,11 +370,11 @@ export function ColorPanel({ picker }: { picker: ColorPicker }) {
       {key === 'eyes' && (
         // which of each eye's two pixels takes the colour (the other is black pupil)
         <ChoiceRow
-          label="Colour on"
+          label={t('characters.colourOn')}
           options={EYE_ROWS.map((rows) => ({
             id: rows,
             label: rows[0].toUpperCase() + rows.slice(1),
-            title: `Colour the ${rows === 'both' ? 'whole eye' : `${rows} pixel of each eye`} in every frame`,
+            title: `${t('characters.colourTargetPrefix')} ${rows === 'both' ? t('characters.wholeEye') : `${rows} ${t('characters.pixelOfEachEyeSuffix')}`} ${t('characters.inEveryFrame')}`,
             pressed: (profile.eyeRows ?? DEFAULT_EYE_ROWS) === rows,
             onClick: () =>
               edit((p) => {

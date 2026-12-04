@@ -18,7 +18,7 @@ import type { CharacterProfile } from '../../../core/src/characterProfiles.js';
 import { characterIdOf } from '../../../core/src/characterProfiles.js';
 import { MAX_DIRECTORY_CHARACTERS } from '../../../core/src/directoryCharacters.js';
 import type { UserDirectory } from '../configPersistence.js';
-import { DIRECTORY_WRITE_FAILED_REASON } from '../constants.js';
+import { directoryWriteFailedReason } from '../constants.js';
 import { normalizeDirectoryPath, withUserDirectory } from '../directories.js';
 import { type CharacterRef, findCharacter } from './charactersView.js';
 import type { AreaMappings } from './layoutEditOps.js';
@@ -351,7 +351,7 @@ export function createDirectoryOps(deps: DirectoryOpsDeps): DirectoryOps {
     const directoriesMoved = JSON.stringify(users) !== JSON.stringify(before);
     const mappingsMoved = !sameMappings(mappings, mappingsBefore);
     if (directoriesMoved && !deps.writeUserDirectories(users)) {
-      return { ok: false, reason: DIRECTORY_WRITE_FAILED_REASON };
+      return { ok: false, reason: directoryWriteFailedReason() };
     }
     if (mappingsMoved) {
       deps.writeAreaMappings(mappings);

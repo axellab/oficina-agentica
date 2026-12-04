@@ -1,5 +1,6 @@
 import type { Terminal } from '@xterm/xterm';
 
+import type { Locale } from '../../../core/src/i18n/locale.js';
 import { TERMINAL_LONG_PRESS_MS } from '../constants.js';
 import { writeClipboardText } from './clipboard.js';
 import { terminalCopyText } from './flowCopy.js';
@@ -44,6 +45,8 @@ export function attachTouchInput(
     openLink: (event: unknown, uri: string) => void;
     /** Row height to scroll by before the terminal has a cell grid. */
     fallbackRowHeightPx: number;
+    /** The current UI language, read fresh each time the copy/paste pill shows. */
+    locale: () => Locale;
     /** The Paste pill was tapped: paste the clipboard into the terminal. */
     onPaste: () => void;
     /** "Attach file" was tapped: pick files to send to the terminal. Called
@@ -77,6 +80,7 @@ export function attachTouchInput(
   const overlay = createSelectionOverlay(host, {
     grid: () => terminalCellGrid(term, host),
     hasSelection: () => term.hasSelection(),
+    locale: opts.locale,
     onCopy: (mode) => {
       if (state.phase !== 'selected') {
         dispatch({ kind: 'dismiss' });
